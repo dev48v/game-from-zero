@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GameFromZero &middot; Day 84 &mdash; Fox and Hounds</title>
+<style>
+  :root { --ink:#0f172a; --sub:#475569; --line:#e2e8f0; --bg:#f8fafc; --accent:#c2410c; --fox:#c2410c; --hound:#1e40af; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Inter",system-ui,sans-serif; margin:0; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1152px; margin:0 auto; padding:16px; }
+  @media (min-width:768px){ .wrap { padding:24px; } }
+  header { background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20; }
+  header .wrap { padding-top:14px; padding-bottom:14px; }
+  .kicker { font-size:12px; font-weight:800; letter-spacing:.16em; color:var(--accent); margin:0 0 6px; }
+  h1 { font-size:19px; line-height:1.4; font-weight:900; margin:0 0 10px; }
+  @media (min-width:768px){ h1 { font-size:22px; } }
+  h2 { font-size:24px; font-weight:900; margin:0 0 8px; }
+  h3 { font-size:17px; font-weight:800; margin:20px 0 6px; }
+  p { line-height:1.6; margin:0 0 12px; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:600; padding:8px 20px; border:0; border-radius:8px; background:#f1f5f9; cursor:pointer; }
+  .tabs button.tab-active { background:#0f172a; color:#fff; }
+  .hidden { display:none; }
+  .card { background:#fff; border-radius:16px; box-shadow:0 1px 3px rgba(15,23,42,.12); padding:20px; min-width:0; }
+  .stack > * + * { margin-top:20px; }
+  .grid2 { display:grid; gap:20px; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:900px){ .grid2 { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+  .play { display:grid; gap:20px; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:900px){ .play { grid-template-columns:432px minmax(0,1fr); } }
+  .tiles { display:grid; gap:14px 20px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .lbl { font-size:12px; font-weight:800; letter-spacing:.1em; color:#64748b; margin:0 0 6px; }
+  .big { font-size:24px; font-weight:900; font-variant-numeric:tabular-nums; margin:0; }
+  .note { font-size:12.5px; color:#475569; margin:8px 0 0; line-height:1.55; }
+  pre { background:#0f172a; color:#e2e8f0; padding:12px; border-radius:8px; font-size:11.5px; overflow-x:auto; line-height:1.35; margin:0; white-space:pre; }
+  code { background:#f1f5f9; padding:1px 4px; border-radius:4px; font-size:.92em; }
+  .tblwrap { overflow-x:auto; }
+  table.num { border-collapse:collapse; width:100%; min-width:560px; }
+  table.num.slim { min-width:0; }
+  table.num td, table.num th { padding:4px 9px; font-variant-numeric:tabular-nums; }
+  table.num th { font-size:11px; letter-spacing:.05em; color:#64748b; text-align:right; font-weight:700; }
+  table.num th:first-child, table.num td:first-child { text-align:left; }
+  table.num td { text-align:right; font-size:12.5px; border-top:1px solid var(--line); }
+  tr.here td { background:#fff7ed; font-weight:700; }
+  .pill { display:inline-block; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:800; white-space:nowrap; }
+  .pill.h { background:#dbeafe; color:#1e3a8a; }
+  .pill.f { background:#ffedd5; color:#9a3412; }
+  .pill.good { background:#dcfce7; color:#166534; }
+  .pill.bad { background:#fee2e2; color:#991b1b; }
+  .ok { color:#166534; font-weight:800; }
+  .warn { color:#991b1b; font-weight:800; }
+  .bar { display:inline-block; height:9px; border-radius:3px; background:var(--hound); vertical-align:middle; }
+  #selftest div { display:grid; grid-template-columns:52px 1fr; gap:8px; font-size:12.5px; padding:3px 0; border-top:1px solid var(--line); align-items:start; }
+  #selftest div span.m { grid-column:2; font-size:11.5px; color:#64748b; }
+  .board svg { display:block; width:100%; max-width:432px; height:auto; }
+  .board .hit { fill:transparent; cursor:pointer; outline:none; }
+  .board .hit:focus-visible { stroke:#0f172a; stroke-width:3; }
+  .mini svg { display:block; width:100%; max-width:300px; height:auto; }
+  .ctl { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:0 0 12px; font-size:13px; }
+  .ctl select, .ctl button { font:inherit; font-size:13px; font-weight:600; padding:6px 10px; max-width:100%;
+                             border:1px solid var(--line); border-radius:7px; background:#fff; color:var(--ink); cursor:pointer; }
+  .ctl button:hover, .ctl select:hover { background:#f1f5f9; }
+  .ctl label { display:inline-flex; gap:6px; align-items:center; font-weight:600; }
+  footer { border-top:1px solid var(--line); margin-top:28px; padding:18px 0 40px; font-size:13px; color:#475569; }
+  footer a, .card a { color:var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="kicker">GAMEFROMZERO &middot; DAY 84</p>
+    <h1>
+      Fox and Hounds &mdash; solved outright in your browser. The hounds win from every
+      starting square, and lose almost everywhere else.
+    </h1>
+    <div class="tabs">
+      <button id="tabLook" class="tab-active" onclick="showTab('look')">Look</button>
+      <button id="tabUnd" onclick="showTab('und')">Understand</button>
+      <button id="tabBuild" onclick="showTab('build')">Build</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section id="look" class="stack">
+  <div class="card">
+    <div class="ctl">
+      <span class="lbl" style="margin:0">YOU PLAY</span>
+      <select id="side" aria-label="Which side you play">
+        <option value="1">the four hounds</option>
+        <option value="0">the fox</option>
+        <option value="2">both sides</option>
+        <option value="3">nobody, just watch</option>
+      </select>
+      <select id="opp" aria-label="How the opponent plays"></select>
+      <select id="foxAt" aria-label="Where the fox starts"></select>
+      <select id="first" aria-label="Who moves first">
+        <option value="0">fox moves first</option>
+        <option value="1">hounds move first</option>
+      </select>
+    </div>
+    <div class="play">
+      <div>
+        <div class="board" id="boardWrap"></div>
+        <p class="note" id="status" aria-live="polite"></p>
+      </div>
+      <div class="stack">
+        <div class="ctl" style="margin:0">
+          <button id="btnNew">New game</button>
+          <button id="btnUndo">Undo</button>
+          <button id="btnBest">Play the best move for me</button>
+        </div>
+        <div class="ctl" style="margin:0">
+          <label><input type="checkbox" id="ovMoves" checked /> show the value of every move</label>
+          <label><input type="checkbox" id="ovMap" /> show who wins for every fox square</label>
+        </div>
+        <div class="tiles">
+          <div><p class="lbl">WITH PERFECT PLAY</p><p class="big" id="kWho">&mdash;</p><p class="note" id="kWhoNote"></p></div>
+          <div><p class="lbl">MOVES THAT WIN</p><p class="big" id="kKeep">&mdash;</p><p class="note" id="kKeepNote"></p></div>
+          <div><p class="lbl">WINS YOU GAVE AWAY</p><p class="big" id="kSlip">0</p><p class="note" id="kSlipNote"></p></div>
+          <div><p class="lbl">WHOLE GAME SOLVED IN</p><p class="big" id="kMs">&mdash;</p><p class="note" id="kMsNote"></p></div>
+        </div>
+        <div class="tblwrap"><table class="num slim" id="tMoves"></table></div>
+      </div>
+    </div>
+    <h3>The rules, exactly</h3>
+    <p style="margin:0">
+      Four hounds start on the top row and step one square diagonally <b>down</b>, never back.
+      One fox starts on the bottom row and steps one square diagonally in <b>any</b> direction.
+      Nobody jumps, nobody captures, nobody passes. The hounds win when the fox is to move and has
+      no free square. The fox wins by standing on the hounds' back row (rank 8), or if it is the
+      hounds' turn and none of them can step.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>How far ahead are the hounds?</h2>
+    <p>
+      The hounds win from all <b data-n="startSquares">28</b> squares the fox could start on,
+      whoever moves first, so a map of winners would be one flat colour. This one asks a harder
+      question: how many times could the fox say &ldquo;pass&rdquo; during the game and still be
+      caught? On nearly every square the answer is <b data-n="budget">2</b>. A third pass always
+      saves the fox.
+    </p>
+    <div class="grid2">
+      <div><p class="lbl">FOX MOVES FIRST</p><div class="mini" id="miniF"></div></div>
+      <div><p class="lbl">HOUNDS MOVE FIRST</p><div class="mini" id="miniH"></div></div>
+    </div>
+    <p class="note" id="miniNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>The whole game, counted</h2>
+    <p>
+      Computed in your browser a moment ago; no table is shipped with the page. A
+      &ldquo;position&rdquo; is where the four hounds are, where the fox is, and whose turn it is.
+      The hounds are interchangeable. Unless a line says otherwise, the fox starts on any of the
+      four bottom-row squares and moves first.
+    </p>
+    <div class="tblwrap"><table class="num" id="tFacts"></table></div>
+    <p class="note" id="factsNote"></p>
+  </div>
+</section>
+
+<section id="und" class="stack hidden">
+  <div class="card">
+    <h2>Step 1 &mdash; pin the endings down before solving anything</h2>
+    <p>
+      &ldquo;The fox wins if it gets past the hounds&rdquo; is how people explain this game, and it
+      is not precise enough to program. I use three endings: the fox has no free square on its turn,
+      the fox stands on rank 8, or the hounds are to move and none of them can. The third one sounds
+      like a technicality, but <b data-n="stuck">185</b> reachable positions end that way. Getting
+      &ldquo;past&rdquo; is not a rule here, it is a consequence: once no hound is above the fox,
+      nothing can stop it walking home. I checked that instead of assuming it. Of the
+      <b data-n="past">507,808</b> positions where the fox is level with or above the highest hound,
+      the hounds win <b data-n="pastWon">0</b>.
+    </p>
+    <div class="tblwrap"><table class="num" id="tEnds"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Step 2 &mdash; thirty-two squares, and no mirror image</h2>
+    <p>
+      Every move is diagonal, so a piece that starts on a dark square stays on dark squares for ever
+      and half the board can be thrown away. That leaves 32 squares, numbered four to a row from the
+      top. A tempting next step is to halve the work again by mirroring the board left to right, and
+      it does not work: on an 8&times;8 board the mirror sends every dark square to a light one.
+      Turning the board upside down keeps the colours but makes the hounds walk backwards. So the
+      four starting squares a1, c1, e1 and g1 really are four different games, and each has to be
+      solved rather than borrowed from its neighbour.
+    </p>
+    <div class="tblwrap"><table class="num" id="tBoard"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Step 3 &mdash; count the positions before choosing a method</h2>
+    <p>
+      Four identical hounds can stand on 32 squares in <b data-n="packs">35,960</b> ways. The fox
+      takes one of the other 28 squares and it is one side's turn or the other's, which makes
+      <b data-n="placements">2,013,760</b> positions. That is small. A chess program would never
+      dream of storing its whole game, but here every position fits in memory many times over, so
+      there is no reason to search a tree at all. Not all of them can happen: with the fox moving
+      first, <b data-n="reachFox">895,363</b> can be reached from the bottom row, and with the
+      hounds first it is <b data-n="reachHounds">892,963</b>. Those two sets do not share a single
+      position, because each full round moves the fox one row and the hounds one row in total, so the
+      odd-or-even pattern set by the first move never changes.
+    </p>
+    <div class="tblwrap"><table class="num" id="tCount"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Step 4 &mdash; I expected loops, and there are none</h2>
+    <p>
+      The fox can step out and straight back again, so I sat down to write about cycles. Then I
+      looked at whose turn it is. Between any two fox moves a hound must step, and a hound never
+      steps back, so the arrangement of hounds is different every single time and no position can
+      repeat. Four hounds have seven rows each to walk, which is 28 hound moves in total and at most
+      29 fox moves around them. The longest legal game, good play or bad, is therefore
+      <b data-n="longest">57</b> plies, and the program finds exactly that. A plain recursive search
+      with a cache is correct for this game. Loops only appear if you change the rules, which is
+      Step 7.
+    </p>
+    <div class="tblwrap"><table class="num" id="tLoop"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Step 5 &mdash; number the hounds so that one loop is enough</h2>
+    <p>
+      If every hound move leads somewhere &ldquo;later&rdquo;, you can solve the late positions
+      first and never recurse. All that is needed is a numbering where later means bigger. Sort the
+      four hound squares a&lt;b&lt;c&lt;d and add up C(a,1)+C(b,2)+C(c,3)+C(d,4). This gives every
+      arrangement its own number from 0 to 35,959 with no gaps, and pushing any hound forward always
+      makes the number go up. So the solver is one <code>for</code> loop counting down, and by the
+      time it reaches an arrangement, everything that arrangement can turn into is already finished.
+      The table shows the first few moves from the starting row.
+    </p>
+    <div class="tblwrap"><table class="num" id="tPack"></table></div>
+    <p class="note" id="packNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>Step 6 &mdash; solve all the fox squares at the same time</h2>
+    <p>
+      There are 32 squares, and a computer word has 32 bits. For one arrangement of hounds, let bit
+      f say &ldquo;the hounds win if the fox is on square f&rdquo;. Now one <code>OR</code> of the
+      words for each possible hound step answers the hounds' turn for every fox square together. The
+      fox's turn is one spread: take the squares where the fox would be safe, smear them to their
+      neighbours with six shifts, and any fox next to one escapes. The whole solution is two words
+      per arrangement, <b data-n="bytes">287,680</b> bytes in all. Tick &ldquo;show who wins for
+      every fox square&rdquo; on the board and you are looking at one of those words.
+    </p>
+    <div class="tblwrap"><table class="num" id="tBits"></table></div>
+    <p class="note" id="bitsNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>Step 7 &mdash; let the hounds wait, and a cached search starts lying</h2>
+    <p>
+      Change one rule: the hounds may pass. Now the fox steps out, the hounds wait, the fox steps
+      back, and the position has repeated. A recursive search that meets a position it is still
+      working on has to answer something, and the usual answer is &ldquo;not a win&rdquo;. As an
+      answer about the loop that is fair, since walking in circles never catches a fox. The mistake
+      is the next line, where everything worked out on top of that guess is stored in the cache as
+      if it were final. I ran the same search twice, and the only difference is whether the hounds'
+      real steps or their pass are tried first. Steps first, <b data-n="memoGood">0</b> wrong
+      answers. Pass first, <b data-n="memoBad">56,407</b> of the
+      <b data-n="waitTrue">136,296</b> won positions are reported as lost, including the starting
+      position itself.
+    </p>
+    <div class="tblwrap"><table class="num" id="tMemo"></table></div>
+    <p class="note">
+      The lucky order is luck you can explain. With steps first, the search only waits when no step
+      wins, so everything it looks at below a truly won position is itself needed for that win, and
+      the guess never lands on one. The fix that does not depend on luck: a loop can never leave one
+      arrangement of hounds, so settle each arrangement on its own, start from &ldquo;nothing is won
+      yet&rdquo;, and repeat until nothing changes. Two rounds were always enough.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>Step 8 &mdash; the answer, and a published number to check it against</h2>
+    <p>
+      The hounds win from every starting square, whoever goes first. If they hurry and the fox
+      stalls, it takes <b data-n="lenF">44</b> plies when the fox starts and
+      <b data-n="lenH">43</b> when the hounds do, and that length is the same for all 28 fox squares.
+      The solver published at
+      <a href="https://gilith.com/foxhounds/design.html">gilith.com</a> also reports &ldquo;hounds
+      win in 44&rdquo;. The pass budget has an outside check as well. In
+      <a href="https://library.slmath.org/books/Book56/files/12siegel.pdf">Coping with Cycles</a>,
+      Aaron Siegel gives the starting position the value 2 + over, which in plain words means the
+      hounds are two whole moves ahead and a little bit more. So two passes should not save the fox
+      and a third should, and that is what the table says for all four starting squares.
+    </p>
+    <div class="tblwrap"><table class="num" id="tPass"></table></div>
+    <p class="note">
+      The gilith.com solver counts a game as over a little earlier, as soon as the fox stands in a
+      pocket no hound can reach. With that stopping rule and the fox on e1, my checking program gets
+      the same 709,868 reachable positions and the same number of possible games, all 30 digits of it.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>Step 9 &mdash; the winning path is narrow</h2>
+    <p>
+      &ldquo;The hounds win&rdquo; is only true of the start. Out of the
+      <b data-n="reachFox">895,363</b> positions you can reach, the hounds win
+      <b data-n="wonReach">59,168</b>, which is <b data-n="wonPct">6.6%</b>. The fox wins the other
+      <b data-n="foxPct">93.4%</b>. And holding the win takes care: with the hounds to move in a won
+      position, <b data-n="onlyPct">34.3%</b> of the time exactly one move keeps it. If the hounds
+      have never slipped so far the figure is gentler, <b data-n="keepOnlyPct">21.1%</b>. You can
+      go wrong at once: after the fox opens e1&ndash;d2, six of the seven hound moves win and
+      f8&ndash;g7 loses.
+    </p>
+    <div class="tblwrap"><table class="num" id="tThin"></table></div>
+    <p class="note" id="thinNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>Step 10 &mdash; what careless hounds are worth</h2>
+    <p>
+      Because the game is small, the chance of winning can be computed exactly instead of simulated:
+      average over the hounds' choices, and for the fox take the minimum (a perfect fox) or the
+      average (a fox that steps at random). Random hounds catch a perfect fox about once in
+      <b data-n="randomOdds">550 billion</b> games. Then I tried three sensible rules of thumb. The
+      best of them, &ldquo;keep the fox's path to the top as long as possible&rdquo;, looks superb
+      against a random fox at <b data-n="wallRand">97.9%</b>. Against a perfect fox it wins
+      <b data-n="wallBest">0%</b>, and so do the other two. Even hounds who know the answer cannot
+      be sloppy: with one random move in every 25 they drop to <b data-n="slip25">51.4%</b>.
+    </p>
+    <div class="tblwrap"><table class="num" id="tPolicy"></table></div>
+    <p class="note" id="policyNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>Step 11 &mdash; which rule choices matter, and what I left out</h2>
+    <p>
+      Rules for this game vary, so I solved the variants instead of arguing about them. Who moves
+      first changes nothing about the winner. If stuck hounds simply pass instead of losing,
+      <b data-n="stuckChange">11</b> positions change hands and not one of them can be reached.
+      Letting the hounds wait whenever they like helps them in <b data-n="waitGain">2,881</b>
+      positions, so there are places where the hounds would rather not move. The board size matters
+      most of all. On a 6&times;6 board with three hounds the <b>fox</b> wins, which I ran in the
+      separate checking program and not on this page.
+    </p>
+    <div class="tblwrap"><table class="num" id="tRules"></table></div>
+    <p class="note">
+      Not covered: boards larger than 8&times;8, hounds that start anywhere except the back row, and
+      a strategy you could memorise, because a table of right answers does not explain why they are
+      right. The gilith.com page also lists winning chances for a player who slips now and then. My
+      slipping hounds do much better than the figures there, I did not find the definition that
+      reconciles the two, and so I quote only my own.
+    </p>
+  </div>
+</section>
+
+<section id="build" class="stack hidden">
+  <div class="card">
+    <h2>Step 1 &mdash; the board from coordinates</h2>
+    <p>
+      Keep two small functions between a square number and its row and column, and build the
+      neighbour lists from them. Even rows start on column b and odd rows on column a, which is the
+      only awkward thing about storing half a board. Typing the lists by hand is where the bugs
+      come from.
+    </p>
+    <pre id="codeBoard"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 2 &mdash; every neighbour of a whole set, in six shifts</h2>
+    <p>
+      Four numbers to a row means the square below is 4 away, and the other diagonal is 3 or 5
+      away depending on the row. The two masks do double duty: they pick the right kind of row and
+      they drop the edge column, so a step off the side cannot wrap round to the next row. The
+      self-check compares this against the coordinate lists for every square.
+    </p>
+    <pre id="codeSpread"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 3 &mdash; number the hounds, and list their steps once</h2>
+    <p>
+      The number is a sum of four binomials. After a step the moved hound can only pass the hounds
+      to its right in the sorted list, so one short insertion restores the order. Store the result
+      of all eight possible steps for each arrangement; the solver, the distances and the
+      reachability count all read the same table.
+    </p>
+    <pre id="codePack"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 4 &mdash; the solver</h2>
+    <p>
+      Highest number first. <code>good</code> collects the fox squares where some step wins. A fox
+      standing on the landing square blocks that step, and no extra test is needed: a finished word
+      never has a bit set on a square its own hounds occupy. The part after <code>wait</code> is
+      only for the variants, and it is the loop that repeats until nothing changes.
+    </p>
+    <pre id="codeSolve"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 5 &mdash; how long, not just who</h2>
+    <p>
+      Knowing who wins is not enough to play well. A side that knows it is winning can still wander,
+      and a side that is losing should make it last. So a second pass stores the number of plies
+      left: the winner takes the smallest number among its winning moves, the loser takes the
+      largest. One byte per position is plenty, since no game is longer than 57.
+    </p>
+    <pre id="codeLen"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 6 &mdash; the same loop forwards counts what is reachable</h2>
+    <p>
+      Start with one bit per allowed fox square on the starting row and push the bits along the
+      moves, lowest arrangement first. A game that is over must not spread any further, which is
+      why the goal row is masked out before each push. Pass in the solved table as
+      <code>keep</code> and the hounds are limited to moves that hold the win.
+    </p>
+    <pre id="codeReach"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 7 &mdash; choosing a move</h2>
+    <p>
+      Rank every legal move by the position it leads to. For a winning side the quickest win goes
+      first. For a losing side it is the longest resistance, and ties go to the move that leaves the
+      opponent the fewest winning replies, because that is the best trap available against a human.
+      The numbers drawn on the board are this list.
+    </p>
+    <pre id="codeRank"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 8 &mdash; score a careless player without rolling dice</h2>
+    <p>
+      The same countdown works for probabilities. Where the hounds pick at random among their
+      favourite moves, average. Where the fox chooses, take the minimum or the average. The result
+      is exact up to floating point, which is the only way to see a number like two in a trillion:
+      no simulation would ever show it.
+    </p>
+    <pre id="codeChance"></pre>
+  </div>
+  <div class="card">
+    <h2>Self-check</h2>
+    <p class="note" style="margin:0 0 10px">
+      Running in your browser against the same engine the game is played with. The slow counts are
+      done in background workers, so this fills in a second or two after the page opens.
+    </p>
+    <div id="selftest"><p style="margin:0"><b>Still running</b></p></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" style="padding-left:0;padding-right:0">
+    <p style="margin:0">
+      GameFromZero &middot; Day 84 &middot; Fox and Hounds. Every number on this page is recomputed
+      in your browser when it loads, except where it says otherwise.
+    </p>
+  </div>
+</footer>
+</div>
+
+<script id="engineSrc">
+// ===== ENGINE:BEGIN =====
+const ENGINE = (() => {
+
+  // ======================================================================
+  // Fox and Hounds on the 32 dark squares of a chessboard.
+  //
+  // Squares are numbered 0..31, four to a row, row 0 at the top. Row 0 is
+  // rank 8, where the hounds start; row 7 is rank 1, where the fox starts.
+  // Hounds only ever go DOWN the picture (towards a higher row). The fox
+  // goes either way.
+  //
+  //          a  b  c  d  e  f  g  h
+  //   row 0  .  0  .  1  .  2  .  3    hounds start on all four
+  //   row 1  4  .  5  .  6  .  7  .
+  //   row 2  .  8  .  9  . 10  . 11
+  //   ...
+  //   row 7 28  . 29  . 30  . 31  .    the fox starts on one of these
+  //
+  // The rules used everywhere in this file:
+  //   1. the sides alternate, one step each, nobody may pass
+  //   2. fox to move and no free neighbour        -> the hounds win
+  //   3. fox standing on row 0                    -> the fox wins
+  //   4. hounds to move and no legal hound move   -> the fox wins
+  // ======================================================================
+
+  const FOX = 0, HOUNDS = 1;
+  const GOAL = 0x0000000F;            // row 0 as a bit mask: the fox's goal
+  const ALL = 0xFFFFFFFF;
+
+  const rowOf = (s) => s >> 2;
+  const colOf = (s) => ((s & 3) << 1) + ((s >> 2) & 1 ? 0 : 1);
+  const nameOf = (s) => "abcdefgh"[colOf(s)] + (8 - rowOf(s));
+  function squareAt(r, c) {
+    if (r < 0 || r > 7 || c < 0 || c > 7 || ((r + c) & 1) === 0) return -1;
+    return r * 4 + (c >> 1);
+  }
+
+  // neighbours come from the coordinates, never from a typed list
+  const DOWN = [], UP = [], NEAR = [];
+  for (let s = 0; s < 32; s++) {
+    const r = rowOf(s), c = colOf(s);
+    DOWN.push([squareAt(r + 1, c - 1), squareAt(r + 1, c + 1)].filter((x) => x >= 0));
+    UP.push([squareAt(r - 1, c - 1), squareAt(r - 1, c + 1)].filter((x) => x >= 0));
+    NEAR.push(UP[s].concat(DOWN[s]));
+  }
+  // the same neighbours in one flat array, -1 where there is none, for the
+  // loops that run a few million times
+  const FLAT = new Int8Array(32 * 4).fill(-1);
+  NEAR.forEach((list, s) => list.forEach((t, i) => { FLAT[s * 4 + i] = t; }));
+
+  // ------------------------------------------------------------- bit tricks
+  // spread(m): every square touching at least one square of m, in six shifts.
+  // Even rows lean right, odd rows lean left, hence the two masks; the masks
+  // also stop a step off the side of the board from wrapping to the next row.
+  function spread(m) {
+    const e = m & 0x07070707, o = m & 0xE0E0E0E0;
+    return ((m << 4) | (m >>> 4) | (e << 5) | (e >>> 3) | (o << 3) | (o >>> 5)) >>> 0;
+  }
+  function count(x) {
+    x = x - ((x >>> 1) & 0x55555555);
+    x = (x & 0x33333333) + ((x >>> 2) & 0x33333333);
+    return (((x + (x >>> 4)) & 0x0F0F0F0F) * 0x01010101) >>> 24;
+  }
+  function total(masks, filter) {
+    let n = 0;
+    for (let g = 0; g < masks.length; g++) n += count(filter ? masks[g] & filter[g] : masks[g]);
+    return n;
+  }
+
+  // ---------------------------------------------- numbering the hound packs
+  // Four hounds a < b < c < d get the number C(a,1)+C(b,2)+C(c,3)+C(d,4).
+  // That covers 0..35959 with no gaps, and it has the property the whole
+  // solver rests on: moving any hound forward makes the number BIGGER.
+  const CH = [];
+  for (let n = 0; n <= 32; n++) {
+    CH.push([1, 0, 0, 0, 0]);
+    for (let k = 1; k <= 4 && n > 0; k++) CH[n][k] = CH[n - 1][k - 1] + CH[n - 1][k];
+  }
+  const PACKS = CH[32][4];
+  const packOf = (h) => CH[h[0]][1] + CH[h[1]][2] + CH[h[2]][3] + CH[h[3]][4];
+
+  const HOUND = new Uint8Array(PACKS * 4);     // the four squares of each pack
+  const MASK = new Uint32Array(PACKS);         // the same four squares as bits
+  {
+    let g = 0;
+    for (let d = 3; d < 32; d++) for (let c = 2; c < d; c++)
+      for (let b = 1; b < c; b++) for (let a = 0; a < b; a++) {
+        HOUND[g * 4] = a; HOUND[g * 4 + 1] = b; HOUND[g * 4 + 2] = c; HOUND[g * 4 + 3] = d;
+        MASK[g] = ((1 << a) | (1 << b) | (1 << c) | (1 << d)) >>> 0;
+        g++;
+      }
+  }
+  const houndsOf = (g) => [HOUND[g * 4], HOUND[g * 4 + 1], HOUND[g * 4 + 2], HOUND[g * 4 + 3]];
+
+  // eight slots per pack: hound j stepping in direction d. NEXT is the pack it
+  // produces, or -1 when the step leaves the board or lands on another hound.
+  const NEXT = new Int32Array(PACKS * 8).fill(-1);
+  const LAND = new Uint8Array(PACKS * 8);
+  {
+    const h = [0, 0, 0, 0];
+    for (let g = 0; g < PACKS; g++) for (let j = 0; j < 4; j++) {
+      const from = HOUND[g * 4 + j];
+      for (let d = 0; d < DOWN[from].length; d++) {
+        const to = DOWN[from][d];
+        if ((MASK[g] >>> to) & 1) continue;
+        // re-sort by insertion: the moved hound can only slide to the right
+        for (let q = 0; q < 4; q++) h[q] = HOUND[g * 4 + q];
+        let q = j;
+        while (q < 3 && h[q + 1] < to) { h[q] = h[q + 1]; q++; }
+        h[q] = to;
+        NEXT[g * 8 + j * 2 + d] = packOf(h);
+        LAND[g * 8 + j * 2 + d] = to;
+      }
+    }
+  }
+  const HOME = packOf([0, 1, 2, 3]);
+
+  // ------------------------------------------------------------- the solver
+  // FW[g] bit f = 1 : hounds in pack g, fox on f, FOX to move    -> hounds win
+  // HW[g] bit f = 1 : hounds in pack g, fox on f, HOUNDS to move -> hounds win
+  //
+  // One sweep, highest pack number first. A hound move always leads to a
+  // higher number, so everything a line needs is already finished when the
+  // line runs. All 32 fox squares are done at once.
+  //
+  // rules.stuckPass : hounds with no legal move pass instead of losing
+  // rules.mayWait   : hounds may pass whenever they like (this one has cycles)
+  function solve(rules) {
+    const R = rules || {};
+    const FW = new Uint32Array(PACKS), HW = new Uint32Array(PACKS);
+    let deepest = 0;                 // most rounds any one pack needed
+    for (let g = PACKS - 1; g >= 0; g--) {
+      const open = ~MASK[g] >>> 0;
+      let good = 0, stuck = ALL;
+      for (let k = g * 8, end = k + 8; k < end; k++) {
+        const n = NEXT[k];
+        if (n < 0) continue;
+        good |= FW[n];                 // fox squares where this step wins
+        stuck &= 1 << LAND[k];         // ...a fox on LAND[k] blocks this step
+      }
+      let hw = good & open & ~GOAL;
+      let fw = open & ~GOAL & ~spread(open & ~hw);
+      const wait = R.mayWait ? ALL : R.stuckPass ? stuck : 0;
+      if (wait) {
+        // a pass keeps the pack, so hw and fw now feed each other: repeat
+        // until neither changes, starting from "nothing is won yet"
+        for (let round = 1; ; round++) {
+          if (round > deepest) deepest = round;
+          const more = hw | (fw & wait);
+          if (more === hw) break;
+          hw = more;
+          fw = open & ~GOAL & ~spread(open & ~hw);
+        }
+      }
+      HW[g] = hw; FW[g] = fw;
+    }
+    return { FW, HW, deepest };
+  }
+
+  // the fox may pass, but only `budget` times in the whole game
+  function solveFoxPasses(budget) {
+    const out = [];
+    for (let k = 0; k <= budget; k++) {
+      const s = solve();
+      if (k > 0) {
+        // hounds must also win after a pass, i.e. with themselves to move and
+        // one pass fewer left; that table is already finished
+        const prev = out[k - 1];
+        for (let g = PACKS - 1; g >= 0; g--) {
+          const open = ~MASK[g] >>> 0;
+          let good = 0;
+          for (let q = g * 8; q < g * 8 + 8; q++) if (NEXT[q] >= 0) good |= s.FW[NEXT[q]];
+          s.HW[g] = good & open & ~GOAL;
+          s.FW[g] = open & ~GOAL & ~spread(open & ~s.HW[g]) & prev.HW[g];
+        }
+      }
+      out.push(s);
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------- game length
+  // Plies to the end when the winner hurries and the loser stalls.
+  function lengths(S) {
+    const FD = new Uint8Array(PACKS * 32), HD = new Uint8Array(PACKS * 32);
+    for (let g = PACKS - 1; g >= 0; g--) {
+      const m = MASK[g];
+      for (let f = 4; f < 32; f++) {                       // hounds to move
+        if ((m >>> f) & 1) continue;
+        const win = (S.HW[g] >>> f) & 1;
+        let best = win ? 255 : 0;
+        for (let k = g * 8; k < g * 8 + 8; k++) {
+          const n = NEXT[k];
+          if (n < 0 || LAND[k] === f) continue;
+          const d = FD[n * 32 + f] + 1;
+          if (win) { if (((S.FW[n] >>> f) & 1) && d < best) best = d; }
+          else if (d > best) best = d;
+        }
+        HD[g * 32 + f] = best;
+      }
+      for (let f = 4; f < 32; f++) {                       // fox to move
+        if ((m >>> f) & 1) continue;
+        const lost = (S.FW[g] >>> f) & 1;
+        let best = lost ? 0 : 255;
+        for (let i = f * 4; i < f * 4 + 4; i++) {
+          const t = FLAT[i];
+          if (t < 0 || ((m >>> t) & 1)) continue;
+          const d = HD[g * 32 + t] + 1;
+          if (lost) { if (d > best) best = d; }
+          else if (!((S.HW[g] >>> t) & 1) && d < best) best = d;
+        }
+        FD[g * 32 + f] = best;
+      }
+    }
+    return { FD, HD };
+  }
+
+  // the most plies any legal game can last, good play or bad
+  function longestLegal(foxSquare) {
+    const F = new Uint8Array(PACKS * 32), H = new Uint8Array(PACKS * 32);
+    for (let g = PACKS - 1; g >= 0; g--) {
+      const m = MASK[g];
+      for (let f = 4; f < 32; f++) {
+        if ((m >>> f) & 1) continue;
+        let b = 0;
+        for (let k = g * 8; k < g * 8 + 8; k++)
+          if (NEXT[k] >= 0 && LAND[k] !== f) b = Math.max(b, F[NEXT[k] * 32 + f] + 1);
+        H[g * 32 + f] = b;
+      }
+      for (let f = 4; f < 32; f++) {
+        if ((m >>> f) & 1) continue;
+        let b = 0;
+        for (let i = f * 4; i < f * 4 + 4; i++) {
+          const t = FLAT[i];
+          if (t >= 0 && !((m >>> t) & 1)) b = Math.max(b, H[g * 32 + t] + 1);
+        }
+        F[g * 32 + f] = b;
+      }
+    }
+    return F[HOME * 32 + foxSquare];
+  }
+
+  // --------------------------------------------------------- reachability
+  // The same sweep run forwards. foxMask holds the allowed starting squares.
+  // With keep set, the hounds only play moves that hold the win.
+  function reach(foxMask, first, keep) {
+    const RF = new Uint32Array(PACKS), RH = new Uint32Array(PACKS);
+    if (first === FOX) RF[HOME] = foxMask; else RH[HOME] = foxMask;
+    for (let g = 0; g < PACKS; g++) {
+      if ((RF[g] | RH[g]) === 0) continue;
+      RH[g] |= spread(RF[g] & ~GOAL) & ~MASK[g];
+      const live = RH[g] & ~GOAL;                   // on row 0 the game is over
+      for (let k = g * 8; k < g * 8 + 8; k++) {
+        const n = NEXT[k];
+        if (n < 0) continue;
+        let go = live & ~(1 << LAND[k]);
+        if (keep) go &= keep.FW[n];
+        RF[n] |= go;
+      }
+    }
+    return { RF, RH };
+  }
+
+  // how the finished positions of a reachable set are finished
+  function endings(set) {
+    let goal = 0, trapped = 0, stuck = 0;
+    for (let g = 0; g < PACKS; g++) {
+      const open = ~MASK[g] >>> 0;
+      goal += count(set.RH[g] & GOAL);
+      for (let m = set.RF[g] & ~GOAL; m; m &= m - 1)
+        if ((spread(m & -m) & open) === 0) trapped++;
+      let blocked = ALL;
+      for (let k = g * 8; k < g * 8 + 8; k++) if (NEXT[k] >= 0) blocked &= 1 << LAND[k];
+      stuck += count(set.RH[g] & ~GOAL & blocked);
+    }
+    return { goal, trapped, stuck };
+  }
+
+  // how many hound moves keep the win, in every won position of a set
+  function thinness(S, set) {
+    const hist = new Array(9).fill(0);
+    let won = 0, only = 0, onlyWithChoice = 0, dropShare = 0;
+    for (let g = 0; g < PACKS; g++) {
+      const m = set.RH[g] & S.HW[g];
+      if (m === 0) continue;
+      for (let f = 4; f < 32; f++) {
+        if (!((m >>> f) & 1)) continue;
+        let legal = 0, keep = 0;
+        for (let k = g * 8; k < g * 8 + 8; k++) {
+          if (NEXT[k] < 0 || LAND[k] === f) continue;
+          legal++;
+          keep += (S.FW[NEXT[k]] >>> f) & 1;
+        }
+        won++; hist[keep]++;
+        dropShare += (legal - keep) / legal;
+        if (keep === 1) { only++; if (legal > 1) onlyWithChoice++; }
+      }
+    }
+    return { won, hist, only, onlyWithChoice, dropShare: dropShare / won };
+  }
+
+  // ------------------------------------------------------ weaker hounds
+  // Four ways to choose a hound move without looking ahead. Each returns a
+  // cost for one move and the player picks evenly among the cheapest.
+  //
+  //   random  every legal move costs the same
+  //   crowd   leave the fox as few free neighbours as possible
+  //   level   move the hound that is furthest back, to keep the line straight
+  //   wall    keep the fox's walk to row 0 as long as possible with the hounds
+  //           frozen, and break ties with `level`
+  const POLICIES = ["random", "crowd", "level", "wall"];
+
+  // steps from every square to row 0 around one frozen pack, 99 = walled off
+  function walkOut(g, into) {
+    const open = ~MASK[g] >>> 0;
+    into.fill(99);
+    let seen = GOAL & open, edge = seen, d = 0;
+    while (edge) {
+      for (let m = edge; m; m &= m - 1) into[31 - Math.clz32(m & -m)] = d;
+      edge = spread(edge) & open & ~seen;
+      seen |= edge; d++;
+    }
+    return into;
+  }
+  // k is the slot of the move in NEXT, f the fox, walk the fox's walk to row 0
+  // after the move (only `wall` looks at it)
+  function cost(policy, g, k, f, walk) {
+    if (policy === "random") return 0;
+    if (policy === "crowd") return count(spread(1 << f) & ~MASK[NEXT[k]]);
+    const back = rowOf(HOUND[g * 4 + ((k & 7) >> 1)]);
+    return policy === "level" ? back : (99 - walk) * 16 + back;
+  }
+  // the moves a policy is choosing between in one position
+  function policyMoves(policy, p) {
+    const g = packOf(p.h), tmp = new Uint8Array(32);
+    let low = Infinity, out = [];
+    for (let k = g * 8; k < g * 8 + 8; k++) {
+      if (NEXT[k] < 0 || LAND[k] === p.f) continue;
+      const v = cost(policy, g, k, p.f, policy === "wall" ? walkOut(NEXT[k], tmp)[p.f] : 0);
+      if (v < low) { low = v; out = []; }
+      if (v === low) out.push({ from: HOUND[g * 4 + ((k & 7) >> 1)], to: LAND[k] });
+    }
+    return out;
+  }
+
+  // The exact chance that a policy catches the fox, from every position, with
+  // no dice: average over the hounds' choices, and over the fox take either
+  // the minimum (a perfect fox) or the average (a random one).
+  function catchChance(policy, S, set) {
+    const wall = policy === "wall";
+    const WALK = new Uint8Array(wall ? PACKS * 32 : 0);
+    if (wall) for (let g = 0; g < PACKS; g++) walkOut(g, WALK.subarray(g * 32, g * 32 + 32));
+    const n32 = PACKS * 32;
+    const BF = new Float64Array(n32), BH = new Float64Array(n32);   // perfect fox
+    const AF = new Float64Array(n32), AH = new Float64Array(n32);   // random fox
+    let won = 0, dropped = 0;
+    for (let g = PACKS - 1; g >= 0; g--) {
+      const m = MASK[g], base = g * 32;
+      for (let f = 4; f < 32; f++) {
+        if ((m >>> f) & 1) continue;
+        let low = Infinity, c = 0, sb = 0, sa = 0, keep = 0;
+        for (let k = g * 8; k < g * 8 + 8; k++) {
+          const n = NEXT[k];
+          if (n < 0 || LAND[k] === f) continue;
+          const v = cost(policy, g, k, f, wall ? WALK[n * 32 + f] : 0);
+          if (v > low) continue;
+          if (v < low) { low = v; c = 0; sb = 0; sa = 0; keep = 0; }
+          c++; sb += BF[n * 32 + f]; sa += AF[n * 32 + f]; keep += (S.FW[n] >>> f) & 1;
+        }
+        if (c) { BH[base + f] = sb / c; AH[base + f] = sa / c; }
+        if ((S.HW[g] & set.RH[g]) >>> f & 1) { won++; dropped += (c - keep) / c; }
+      }
+      for (let f = 4; f < 32; f++) {
+        if ((m >>> f) & 1) continue;
+        let c = 0, low = 1, sum = 0;
+        for (let i = f * 4; i < f * 4 + 4; i++) {
+          const t = FLAT[i];
+          if (t < 0 || ((m >>> t) & 1)) continue;
+          c++; sum += AH[base + t];
+          if (BH[base + t] < low) low = BH[base + t];
+        }
+        BF[base + f] = c ? low : 1;                 // no free neighbour: caught
+        AF[base + f] = c ? sum / c : 1;
+      }
+    }
+    return { best: (f) => BF[HOME * 32 + f], rand: (f) => AF[HOME * 32 + f], dropRate: dropped / won };
+  }
+
+  // hounds who know the answer but slip: with chance p a move is random,
+  // otherwise it is picked evenly from the moves that hold the result
+  function slipChance(p, S, foxSquare) {
+    const F = new Float64Array(PACKS * 32), H = new Float64Array(PACKS * 32);
+    for (let g = PACKS - 1; g >= 0; g--) {
+      const m = MASK[g], base = g * 32;
+      for (let f = 4; f < 32; f++) {
+        if ((m >>> f) & 1) continue;
+        const win = (S.HW[g] >>> f) & 1;
+        let c = 0, sum = 0, kc = 0, ks = 0;
+        for (let k = g * 8; k < g * 8 + 8; k++) {
+          const n = NEXT[k];
+          if (n < 0 || LAND[k] === f) continue;
+          const v = F[n * 32 + f];
+          c++; sum += v;
+          if (((S.FW[n] >>> f) & 1) === win) { kc++; ks += v; }
+        }
+        if (c) H[base + f] = (1 - p) * (ks / kc) + p * (sum / c);
+      }
+      for (let f = 4; f < 32; f++) {
+        if ((m >>> f) & 1) continue;
+        let low = 1;
+        for (let i = f * 4; i < f * 4 + 4; i++) {
+          const t = FLAT[i];
+          if (t >= 0 && !((m >>> t) & 1) && H[base + t] < low) low = H[base + t];
+        }
+        F[base + f] = low;
+      }
+    }
+    return F[HOME * 32 + foxSquare];
+  }
+
+  // --------------------------------------- the memo search, on the variant
+  // The version where hounds may wait, solved the way most people would: a
+  // recursive search with a cache. A position met again while it is still
+  // open gets a guess (openMeans) so that the recursion ends, and whatever
+  // was built on top of that guess is then cached as if it were final.
+  // waitFirst only changes the order in which the hounds' options are tried.
+  function memoSearch(waitFirst, openMeans) {
+    const OPEN = 1, NO = 2, YES = 3;
+    const FC = new Uint8Array(PACKS * 32), HC = new Uint8Array(PACKS * 32);
+    let guesses = 0;
+    function fox(g, f) {
+      const at = g * 32 + f;
+      if (FC[at] === OPEN) { guesses++; return openMeans; }
+      if (FC[at]) return FC[at] === YES;
+      if (f < 4) { FC[at] = NO; return false; }
+      FC[at] = OPEN;
+      let all = true;
+      for (let i = f * 4; i < f * 4 + 4 && all; i++) {
+        const t = FLAT[i];
+        if (t >= 0 && !((MASK[g] >>> t) & 1)) all = hounds(g, t);
+      }
+      FC[at] = all ? YES : NO;
+      return all;
+    }
+    function hounds(g, f) {
+      const at = g * 32 + f;
+      if (HC[at] === OPEN) { guesses++; return openMeans; }
+      if (HC[at]) return HC[at] === YES;
+      if (f < 4) { HC[at] = NO; return false; }
+      HC[at] = OPEN;
+      let any = waitFirst ? fox(g, f) : false;
+      for (let k = g * 8; k < g * 8 + 8 && !any; k++)
+        if (NEXT[k] >= 0 && LAND[k] !== f) any = fox(NEXT[k], f);
+      if (!any && !waitFirst) any = fox(g, f);
+      HC[at] = any ? YES : NO;
+      return any;
+    }
+    const FW = new Uint32Array(PACKS), HW = new Uint32Array(PACKS);
+    for (let g = 0; g < PACKS; g++) for (let f = 4; f < 32; f++) {
+      if ((MASK[g] >>> f) & 1) continue;
+      if (fox(g, f)) FW[g] |= 1 << f;
+      if (hounds(g, f)) HW[g] |= 1 << f;
+    }
+    return { FW, HW, guesses };
+  }
+  // positions two tables disagree on, split by who is flattered
+  function disagree(truth, other) {
+    let missed = 0, invented = 0;
+    for (const t of ["FW", "HW"]) for (let g = 0; g < PACKS; g++) {
+      missed += count(truth[t][g] & ~other[t][g]);
+      invented += count(other[t][g] & ~truth[t][g]);
+    }
+    return { missed, invented };
+  }
+
+  // seeded random numbers (mulberry32), so a game against a random player can
+  // be replayed exactly
+  function dice(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ------------------------------------------------------------ one game
+  // a position is { h: four sorted squares, f: fox square, turn }
+  function start(foxSquare, first) {
+    return { h: [0, 1, 2, 3], f: foxSquare, turn: first };
+  }
+  function moves(p) {
+    if (result(p, true)) return [];
+    return rawMoves(p);
+  }
+  function rawMoves(p) {
+    const out = [];
+    if (p.turn === FOX) {
+      for (const t of NEAR[p.f]) if (p.h.indexOf(t) < 0) out.push({ from: p.f, to: t });
+    } else {
+      for (const s of p.h) for (const t of DOWN[s])
+        if (t !== p.f && p.h.indexOf(t) < 0) out.push({ from: s, to: t });
+    }
+    return out;
+  }
+  // null while the game is running
+  function result(p, skipStuck) {
+    if (rowOf(p.f) === 0) return { winner: FOX, why: "the fox reached the hounds' back row" };
+    if (skipStuck) return null;
+    if (rawMoves(p).length) return null;
+    return p.turn === FOX
+      ? { winner: HOUNDS, why: "the fox has no free square to step to" }
+      : { winner: FOX, why: "the hounds have no legal move left" };
+  }
+  function play(p, mv) {
+    if (!moves(p).some((m) => m.from === mv.from && m.to === mv.to))
+      throw new Error("illegal move " + nameOf(mv.from) + "-" + nameOf(mv.to));
+    if (p.turn === FOX) return { h: p.h.slice(), f: mv.to, turn: HOUNDS };
+    const h = p.h.map((s) => (s === mv.from ? mv.to : s)).sort((x, y) => x - y);
+    return { h, f: p.f, turn: FOX };
+  }
+
+  // the value of a position: who wins, and in how many plies
+  function value(p, S, L) {
+    const g = packOf(p.h);
+    const bits = p.turn === FOX ? S.FW[g] : S.HW[g];
+    const plies = (p.turn === FOX ? L.FD : L.HD)[g * 32 + p.f];
+    return { winner: (bits >>> p.f) & 1 ? HOUNDS : FOX, plies };
+  }
+  // every legal move with its value, best first for the side to move: the
+  // quickest win, or failing that the longest resistance, and among equal
+  // resistances the one that leaves the opponent the fewest winning replies
+  function ranked(p, S, L) {
+    const me = p.turn;
+    const list = moves(p).map((mv) => {
+      const q = play(p, mv), v = value(q, S, L);
+      let traps = 0;
+      if (v.winner !== me)
+        for (const r of moves(q)) if (value(play(q, r), S, L).winner !== me) traps++;
+      return { from: mv.from, to: mv.to, winner: v.winner, plies: v.plies, replies: traps };
+    });
+    return list.sort((x, y) => {
+      const wx = x.winner === me, wy = y.winner === me;
+      if (wx !== wy) return wx ? -1 : 1;
+      if (wx) return x.plies - y.plies;
+      return y.plies - x.plies || x.replies - y.replies;
+    });
+  }
+  function perfectGame(p, S, L) {
+    const line = [];
+    let only = 0;
+    while (!result(p)) {
+      const list = ranked(p, S, L);
+      if (p.turn === HOUNDS && list.filter((m) => m.winner === HOUNDS).length === 1) only++;
+      line.push(list[0]);
+      p = play(p, list[0]);
+    }
+    return { line, end: result(p), last: p, only };
+  }
+
+  return {
+    FOX, HOUNDS, GOAL, PACKS, HOME, POLICIES, DOWN, UP, NEAR, HOUND, MASK, NEXT, LAND,
+    rowOf, colOf, nameOf, squareAt, spread, count, total, packOf, houndsOf,
+    solve, solveFoxPasses, lengths, longestLegal, reach, endings, thinness, walkOut, policyMoves, catchChance,
+    slipChance, memoSearch, disagree, dice, start, moves, result, play, value, ranked, perfectGame
+  };
+})();
+// ===== ENGINE:END =====
+</script>
+<script>
+// everything below draws and measures; the rules and the solver are above
+const el = (id) => document.getElementById(id);
+const fmt = (n) => Number(n).toLocaleString("en-US");
+const pct = (x, d = 1) => (100 * x).toFixed(d) + "%";
+const { FOX, HOUNDS } = ENGINE;
+const NAME = { 0: "The fox", 1: "The hounds" };
+const E1 = 30;
+
+function showTab(t) {
+  for (const [id, tab] of [["look", "tabLook"], ["und", "tabUnd"], ["build", "tabBuild"]]) {
+    el(id).classList.toggle("hidden", id !== t);
+    el(tab).classList.toggle("tab-active", id === t);
+  }
+  window.scrollTo(0, 0);
+}
+function table(id, head, rows) {
+  el(id).innerHTML = "<tr>" + head.map((h) => "<th>" + h + "</th>").join("") + "</tr>" +
+    rows.map((r) => "<tr" + (r.cls ? ' class="' + r.cls + '"' : "") + ">" +
+      r.cells.map((c) => "<td>" + c + "</td>").join("") + "</tr>").join("");
+}
+const winPill = (w) => (w === HOUNDS ? '<span class="pill h">hounds</span>' : '<span class="pill f">fox</span>');
+
+// ------------------------------------------------------------ solve it now
+const t0 = performance.now();
+const SOLVED = ENGINE.solve();
+const t1 = performance.now();
+const LEN = ENGINE.lengths(SOLVED);
+const t2 = performance.now();
+el("kMs").textContent = (t1 - t0).toFixed(0) + " ms";
+el("kMsNote").textContent = fmt(ENGINE.PACKS * 28 * 2) + " positions; " + (t2 - t1).toFixed(0) +
+  " ms more for the game lengths";
+
+// ---------------------------------------------------------------- drawing
+const CELL = 50, EDGE = 16;
+const cx = (s) => EDGE + ENGINE.colOf(s) * CELL + CELL / 2;
+const cy = (s) => EDGE + ENGINE.rowOf(s) * CELL + CELL / 2;
+
+const foxArt = (x, y) =>
+  '<g transform="translate(' + x + " " + y + ')" pointer-events="none">' +
+  '<circle r="20" fill="#fff7ed" stroke="#c2410c" stroke-width="2.5"/>' +
+  '<path d="M-14 -13 L-11 1 L0 13 L11 1 L14 -13 L5 -7 L-5 -7 Z" fill="#ea580c"/>' +
+  '<path d="M-11 1 L0 13 L11 1 L4 2 L0 7 L-4 2 Z" fill="#fff"/>' +
+  '<circle cx="-5" cy="-1" r="1.7" fill="#0f172a"/><circle cx="5" cy="-1" r="1.7" fill="#0f172a"/>' +
+  '<circle cy="11" r="2" fill="#0f172a"/></g>';
+const houndArt = (x, y, on) =>
+  '<g transform="translate(' + x + " " + y + ')" pointer-events="none">' +
+  '<circle r="20" fill="#eff6ff" stroke="' + (on ? "#0f172a" : "#1e40af") + '" stroke-width="' + (on ? 4 : 2.5) + '"/>' +
+  '<rect x="-8" y="-11" width="16" height="22" rx="8" fill="#3b5bab"/>' +
+  '<path d="M-8 -10 Q-16 -8 -14 5 Q-9 5 -7 -4 Z M8 -10 Q16 -8 14 5 Q9 5 7 -4 Z" fill="#1e3a8a"/>' +
+  '<rect x="-5" y="1" width="10" height="10" rx="5" fill="#dbeafe"/>' +
+  '<circle cx="-3.5" cy="-3" r="1.7" fill="#0f172a"/><circle cx="3.5" cy="-3" r="1.7" fill="#0f172a"/>' +
+  '<circle cy="4" r="2.2" fill="#0f172a"/></g>';
+
+function boardSvg(p, o) {
+  const size = CELL * 8 + EDGE * 2;
+  let g = '<svg viewBox="0 0 ' + size + " " + size + '" role="group" aria-label="Fox and Hounds board">';
+  g += '<rect width="' + size + '" height="' + size + '" rx="10" fill="#334155"/>';
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const s = ENGINE.squareAt(r, c);
+    g += '<rect x="' + (EDGE + c * CELL) + '" y="' + (EDGE + r * CELL) + '" width="50" height="50" fill="' +
+      (s < 0 ? "#f1f5f9" : r === 0 ? "#fdba74" : "#cbd5e1") + '"/>';
+  }
+  for (let i = 0; i < 8; i++) {
+    g += '<text x="' + (EDGE + i * CELL + 25) + '" y="' + (size - 4.5) + '" font-size="11" fill="#e2e8f0" text-anchor="middle">' + "abcdefgh"[i] + "</text>";
+    g += '<text x="8" y="' + (EDGE + i * CELL + 29) + '" font-size="11" fill="#e2e8f0" text-anchor="middle">' + (8 - i) + "</text>";
+  }
+  if (o.map !== undefined) for (let s = 4; s < 32; s++) {
+    if (p.h.indexOf(s) >= 0) continue;
+    const h = (o.map >>> s) & 1;
+    g += '<rect x="' + (cx(s) - 25) + '" y="' + (cy(s) - 25) + '" width="50" height="50" fill="' +
+      (h ? "#93c5fd" : "#fed7aa") + '"/>' +
+      '<text x="' + (cx(s) - 23) + '" y="' + (cy(s) + 22) + '" font-size="9" font-weight="700" fill="' +
+      (h ? "#1e3a8a" : "#9a3412") + '">' + (h ? "hounds" : "fox") + "</text>";
+  }
+  if (o.last) g += '<line x1="' + cx(o.last.from) + '" y1="' + cy(o.last.from) + '" x2="' + cx(o.last.to) +
+    '" y2="' + cy(o.last.to) + '" stroke="#94a3b8" stroke-width="12" stroke-linecap="round" opacity=".55"/>';
+  const list = o.values || [];
+  const colour = (m) => (m.winner === HOUNDS ? "#1e40af" : "#c2410c");
+  // a solid line is good for the side to move, a dashed one is not
+  const along = (m, k) => [cx(m.from) + (cx(m.to) - cx(m.from)) * k, cy(m.from) + (cy(m.to) - cy(m.from)) * k];
+  for (const m of list)
+    g += '<line x1="' + cx(m.from) + '" y1="' + cy(m.from) + '" x2="' + along(m, 0.76)[0] + '" y2="' + along(m, 0.76)[1] +
+      '" stroke="' + colour(m) + '" stroke-width="3.5"' + (m.winner === p.turn ? "" : ' stroke-dasharray="5 5"') + "/>";
+  for (const s of p.h) g += houndArt(cx(s), cy(s), o.sel === s);
+  g += foxArt(cx(p.f), cy(p.f));
+  for (const m of list) {
+    const [x, y] = along(m, 0.76);
+    g += '<g pointer-events="none"><circle cx="' + x + '" cy="' + y + '" r="11.5" fill="' + colour(m) + '" stroke="#fff" stroke-width="1.5"/>' +
+      '<text x="' + x + '" y="' + (y + 4) + '" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">' + m.plies + "</text></g>";
+  }
+  if (!list.length) for (const s of o.dots || [])
+    g += '<circle cx="' + cx(s) + '" cy="' + cy(s) + '" r="7" fill="#0f172a" opacity=".45" pointer-events="none"/>';
+  for (const s of o.hits || [])
+    g += '<rect class="hit" data-s="' + s + '" x="' + (cx(s) - 25) + '" y="' + (cy(s) - 25) +
+      '" width="50" height="50" tabindex="0" role="button" aria-label="' + ENGINE.nameOf(s) +
+      (s === p.f ? ", the fox" : p.h.indexOf(s) >= 0 ? ", a hound" : ", empty") + '"/>';
+  return g + "</svg>";
+}
+
+// --------------------------------------------------------------- the game
+const G = { p: null, hist: [], sel: null, last: null, timer: 0, slips: 0, note: "", seed: 84, rnd: ENGINE.dice(84) };
+const OPPONENTS = {
+  1: [["perfect", "against a perfect fox"], ["random", "against a random fox"]],
+  0: [["perfect", "against perfect hounds"], ["wall", "against hounds that wall you in"],
+      ["level", "against hounds that keep a level line"], ["crowd", "against hounds that crowd you"],
+      ["random", "against random hounds"]],
+  2: [["perfect", "no opponent"]],
+  3: [["perfect", "both sides perfect"]]
+};
+const side = () => parseInt(el("side").value, 10);
+const humanTurn = () => side() === 2 || side() === G.p.turn;
+function fillOpponents() {
+  el("opp").innerHTML = OPPONENTS[side()].map(([v, t]) => '<option value="' + v + '">' + t + "</option>").join("");
+  el("opp").disabled = side() > 1;
+}
+el("foxAt").innerHTML = [28, 29, 30, 31].map((s) => '<option value="' + s + '"' + (s === E1 ? " selected" : "") +
+  ">fox starts on " + ENGINE.nameOf(s) + "</option>").join("");
+
+function newGame() {
+  clearTimeout(G.timer);
+  G.p = ENGINE.start(parseInt(el("foxAt").value, 10), parseInt(el("first").value, 10));
+  G.hist = []; G.sel = null; G.last = null; G.slips = 0; G.note = "";
+  G.rnd = ENGINE.dice(G.seed++);
+  render(); schedule();
+}
+function opponentMove() {
+  const how = el("opp").value;
+  if (how === "perfect") return ENGINE.ranked(G.p, SOLVED, LEN)[0];
+  const list = G.p.turn === FOX ? ENGINE.moves(G.p) : ENGINE.policyMoves(how, G.p);
+  return list[Math.floor(G.rnd() * list.length)];
+}
+function schedule() {
+  clearTimeout(G.timer);
+  if (ENGINE.result(G.p) || humanTurn()) return;
+  G.timer = setTimeout(() => { step(opponentMove(), false); }, side() === 3 ? 550 : 260);
+}
+function step(mv, mine) {
+  const before = ENGINE.value(G.p, SOLVED, LEN).winner, me = G.p.turn;
+  G.hist.push({ p: G.p, last: G.last, slips: G.slips, note: G.note });
+  G.p = ENGINE.play(G.p, mv);
+  G.last = mv; G.sel = null;
+  if (mine) {
+    const slip = before === me && ENGINE.value(G.p, SOLVED, LEN).winner !== me;
+    if (slip) G.slips++;
+    G.note = slip ? '<b class="warn">' + ENGINE.nameOf(mv.from) + "&ndash;" + ENGINE.nameOf(mv.to) +
+      " gave the win away.</b> " : "";
+  }
+  render(); schedule();
+}
+function tap(s) {
+  if (!humanTurn() || ENGINE.result(G.p)) return;
+  const ms = ENGINE.moves(G.p);
+  if (G.p.turn === FOX) {
+    const mv = ms.find((m) => m.to === s);
+    if (mv) step(mv, true);
+    return;
+  }
+  if (G.p.h.indexOf(s) >= 0) { G.sel = G.sel === s ? null : s; G.note = ""; render(); return; }
+  const to = ms.filter((m) => m.to === s && (G.sel === null || m.from === G.sel));
+  if (to.length === 1) step(to[0], true);
+  else if (to.length > 1) {
+    G.note = "Two hounds can step to " + ENGINE.nameOf(s) + ", so tap the one you mean first. ";
+    render();
+  }
+}
+function render() {
+  const p = G.p, end = ENGINE.result(p), v = ENGINE.value(p, SOLVED, LEN);
+  const list = ENGINE.ranked(p, SOLVED, LEN), human = humanTurn() && !end;
+  const shown = G.sel === null ? list : list.filter((m) => m.from === G.sel);
+  const g = ENGINE.packOf(p.h);
+  const watching = side() === 3 && !end;
+  const open = el("ovMoves").checked && (human || watching);
+  const active = document.activeElement;
+  const focus = active && active.dataset ? active.dataset.s : undefined;
+  el("boardWrap").innerHTML = boardSvg(p, {
+    last: G.last, sel: G.sel,
+    map: el("ovMap").checked ? (p.turn === FOX ? SOLVED.FW[g] : SOLVED.HW[g]) : undefined,
+    values: open ? shown : [],
+    dots: human && (p.turn === FOX || G.sel !== null) ? shown.map((m) => m.to) : [],
+    hits: human ? [...new Set((p.turn === HOUNDS ? p.h : []).concat(list.map((m) => m.to)))] : []
+  });
+  if (focus !== undefined) {
+    const again = el("boardWrap").querySelector('[data-s="' + focus + '"]');
+    if (again) again.focus();
+  }
+
+  const wins = list.filter((m) => m.winner === p.turn).length;
+  el("status").innerHTML = G.note + (end
+    ? "<b>" + NAME[end.winner] + (end.winner === FOX ? " wins" : " win") + "</b> after " + G.hist.length + " plies: " + end.why + "."
+    : !human ? NAME[p.turn] + (p.turn === FOX ? " is" : " are") + " moving&hellip;"
+    : p.turn === FOX ? "Your move. Tap a free square next to the fox."
+    : G.sel === null ? "Your move. Tap a hound, then the square it should step to."
+    : "Now tap where the hound on " + ENGINE.nameOf(G.sel) + " should step.");
+  el("kWho").textContent = end ? (end.winner === FOX ? "Fox won" : "Hounds won") : (v.winner === FOX ? "Fox wins" : "Hounds win");
+  el("kWhoNote").textContent = end ? "the game is over" : "in " + v.plies + " more plies";
+  el("kKeep").textContent = end ? "\u2014" : wins + " of " + list.length;
+  el("kKeepNote").textContent = end ? "" : (p.turn === FOX ? "fox" : "hounds") + " to move" +
+    (wins === 1 && list.length > 1 ? ", exactly one keeps it" : wins === 0 ? ", already lost against perfect play" : "");
+  el("kSlip").textContent = G.slips;
+  el("kSlipNote").textContent = side() > 2 ? "counted when you play" : "ply " + G.hist.length + " of this game";
+  table("tMoves", ["move", "leads to a win for", "plies left after it"], open
+    ? list.map((m, i) => ({ cls: i === 0 ? "here" : "", cells: [ENGINE.nameOf(m.from) + "&ndash;" + ENGINE.nameOf(m.to), winPill(m.winner), m.plies] }))
+    : [{ cells: [end ? "game over" : human ? "values hidden" : "waiting for the opponent", "", ""] }]);
+}
+el("boardWrap").addEventListener("click", (e) => {
+  const hit = e.target.closest("[data-s]");
+  if (hit) tap(parseInt(hit.dataset.s, 10));
+});
+el("boardWrap").addEventListener("keydown", (e) => {
+  const hit = e.target.closest("[data-s]");
+  if (hit && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); tap(parseInt(hit.dataset.s, 10)); }
+});
+el("btnNew").addEventListener("click", newGame);
+el("btnUndo").addEventListener("click", () => {
+  clearTimeout(G.timer);
+  let h = G.hist.pop();
+  if (!h) return;
+  // step back past the opponent's reply, so that it is your move again
+  while (side() < 2 && h.p.turn !== side() && G.hist.length) h = G.hist.pop();
+  Object.assign(G, h);
+  G.sel = null;
+  render(); schedule();
+});
+el("btnBest").addEventListener("click", () => {
+  if (!humanTurn() || ENGINE.result(G.p)) return;
+  step(ENGINE.ranked(G.p, SOLVED, LEN)[0], true);
+});
+el("side").addEventListener("change", () => { fillOpponents(); newGame(); });
+for (const id of ["opp", "foxAt", "first"]) el(id).addEventListener("change", newGame);
+for (const id of ["ovMoves", "ovMap"]) el(id).addEventListener("change", render);
+fillOpponents();
+newGame();
+
+// ------------------------------------------------- the slow counts, in workers
+// runJob only touches ENGINE, so its source can be shipped to a worker along
+// with the engine. If workers are not available it runs here instead.
+function runJob(name) {
+  const E = ENGINE, S = E.solve(), ROW7 = 0xF0000000 >>> 0, R = E.reach(ROW7, E.FOX);
+  const HERE = 30, starts = [28, 29, 30, 31];
+  // bits set in a and not in b, optionally only inside a set
+  const extra = (a, b, set) => {
+    let n = 0;
+    for (let g = 0; g < E.PACKS; g++) n += E.count(a[g] & ~b[g] & (set ? set[g] : -1));
+    return n;
+  };
+  if (name === "counts") {
+    const RH = E.reach(ROW7, E.HOUNDS), K = E.reach(ROW7, E.FOX, S);
+    const stuckS = E.solve({ stuckPass: true });
+    const P = E.solveFoxPasses(3), budget = { FW: [], HW: [] };
+    for (const t of ["FW", "HW"]) for (let f = 4; f < 32; f++) {
+      let b = -1;
+      while (b < 3 && (P[b + 1][t][E.HOME] >>> f) & 1) b++;
+      budget[t][f] = b;
+    }
+    let past = 0, pastWon = 0, topo = true, spreadOk = true, occupied = 0, shared = 0;
+    for (let g = 0; g < E.PACKS; g++) {
+      const topRow = E.rowOf(E.HOUND[g * 4]);
+      for (let f = 0; f < 32; f++) {
+        if (((E.MASK[g] >>> f) & 1) || E.rowOf(f) > topRow) continue;
+        past += 2;
+        pastWon += ((S.FW[g] >>> f) & 1) + ((S.HW[g] >>> f) & 1);
+      }
+      for (let k = g * 8; k < g * 8 + 8; k++) if (E.NEXT[k] >= 0 && E.NEXT[k] <= g) topo = false;
+      occupied += E.count((S.FW[g] | S.HW[g]) & (E.MASK[g] | E.GOAL));
+      shared += E.count(R.RF[g] & RH.RF[g]) + E.count(R.RH[g] & RH.RH[g]);
+    }
+    for (let s = 0; s < 32; s++)
+      if (E.spread(1 << s) !== E.NEAR[s].reduce((m, t) => (m | (1 << t)) >>> 0, 0)) spreadOk = false;
+    return {
+      placeF: E.total(S.FW), placeH: E.total(S.HW),
+      reachF: E.total(R.RF), reachH: E.total(R.RH), wonF: E.total(R.RF, S.FW), wonH: E.total(R.RH, S.HW),
+      hReach: E.total(RH.RF) + E.total(RH.RH), hWon: E.total(RH.RF, S.FW) + E.total(RH.RH, S.HW), shared,
+      ends: E.endings(R), thin: E.thinness(S, R), thinKeep: E.thinness(S, K),
+      stuckChange: extra(stuckS.FW, S.FW) + extra(stuckS.HW, S.HW),
+      stuckReach: extra(stuckS.FW, S.FW, R.RF) + extra(stuckS.HW, S.HW, R.RH),
+      stuckLost: extra(S.FW, stuckS.FW) + extra(S.HW, stuckS.HW),
+      budget, past, pastWon, topo, spreadOk, occupied
+    };
+  }
+  if (name === "slips") return {
+    longest: E.longestLegal(HERE),
+    slip: [100, 25, 10, 4].map((n) => [n, E.slipChance(1 / n, S, HERE)])
+  };
+  if (name === "memo") {
+    const W = E.solve({ mayWait: true });
+    const run = (waitFirst) => {
+      const m = E.memoSearch(waitFirst, false), d = E.disagree(W, m);
+      return { missed: d.missed, invented: d.invented, guesses: m.guesses, home: (m.FW[E.HOME] >>> HERE) & 1 };
+    };
+    return {
+      won: E.total(W.FW) + E.total(W.HW), deepest: W.deepest, good: run(false), bad: run(true),
+      gain: extra(W.FW, S.FW) + extra(W.HW, S.HW), lost: extra(S.FW, W.FW) + extra(S.HW, W.HW),
+      gainReach: extra(W.FW, S.FW, R.RF) + extra(W.HW, S.HW, R.RH)
+    };
+  }
+  const c = E.catchChance(name, S, R);
+  return { best: starts.map(c.best), rand: starts.map(c.rand), drop: c.dropRate };
+}
+const JOBS = ["memo", "slips", "counts"].concat(ENGINE.POLICIES);
+
+function measure() {
+  const here = () => new Promise((done) => {
+    const out = {}, todo = JOBS.slice();
+    const next = () => {
+      if (!todo.length) { done(out); return; }
+      const j = todo.shift();
+      out[j] = runJob(j);
+      setTimeout(next, 0);
+    };
+    setTimeout(next, 0);
+  });
+  if (typeof Worker === "undefined") return here();
+  return new Promise((done) => {
+    const out = {}, todo = JOBS.slice(), pool = [];
+    let over = false;
+    const url = URL.createObjectURL(new Blob([el("engineSrc").textContent, "\n", String(runJob),
+      "\nonmessage = (e) => postMessage([e.data, runJob(e.data)]);"], { type: "text/javascript" }));
+    const finish = (result) => {
+      if (over) return;
+      over = true;
+      pool.forEach((w) => w.terminate());
+      URL.revokeObjectURL(url);
+      if (result) done(result); else here().then(done);
+    };
+    try {
+      const n = Math.max(1, Math.min(4, navigator.hardwareConcurrency || 2));
+      for (let i = 0; i < n; i++) {
+        const w = new Worker(url);
+        pool.push(w);
+        w.onmessage = (e) => {
+          out[e.data[0]] = e.data[1];
+          if (Object.keys(out).length === JOBS.length) finish(out);
+          else if (todo.length) w.postMessage(todo.shift());
+        };
+        w.onerror = (e) => { e.preventDefault(); finish(null); };
+        w.postMessage(todo.shift());
+      }
+    } catch { finish(null); }
+  });
+}
+const startedAt = performance.now();
+measure().then((m) => { fill(m, performance.now() - startedAt); check(m); });
+
+// ------------------------------------------------------- filling the page in
+// every number written in the prose carries a data-n name; this is the live
+// value of each, and the self-check compares the two
+function facts(m) {
+  const c = m.counts, reachFox = c.reachF + c.reachH, won = c.wonF + c.wonH;
+  const slip = (n) => m.slips.slip.find((x) => x[0] === n)[1];
+  const all28 = [];
+  for (let f = 4; f < 32; f++) all28.push(f);
+  const lens = (t) => {
+    const s = new Set(all28.map((f) => LEN[t][ENGINE.HOME * 32 + f]));
+    return s.size === 1 ? String([...s][0]) : "varies";
+  };
+  const budgets = all28.map((f) => c.budget.FW[f]).concat(all28.map((f) => c.budget.HW[f]));
+  const seen = (v) => budgets.filter((x) => x === v).length;
+  const commonest = [-1, 0, 1, 2, 3].sort((a, b) => seen(b) - seen(a))[0];
+  return {
+    startSquares: String(ENGINE.count(SOLVED.FW[ENGINE.HOME] & SOLVED.HW[ENGINE.HOME])),
+    budget: String(commonest),
+    stuck: fmt(c.ends.stuck), past: fmt(c.past), pastWon: fmt(c.pastWon),
+    packs: fmt(ENGINE.PACKS), placements: fmt(ENGINE.PACKS * 28 * 2),
+    reachFox: fmt(reachFox), reachHounds: fmt(c.hReach), longest: String(m.slips.longest),
+    bytes: fmt(SOLVED.FW.byteLength + SOLVED.HW.byteLength),
+    memoGood: fmt(m.memo.good.missed + m.memo.good.invented), memoBad: fmt(m.memo.bad.missed + m.memo.bad.invented),
+    waitTrue: fmt(m.memo.won), lenF: lens("FD"), lenH: lens("HD"),
+    wonReach: fmt(won), wonPct: pct(won / reachFox), foxPct: pct(1 - won / reachFox),
+    onlyPct: pct(c.thin.only / c.thin.won), keepOnlyPct: pct(c.thinKeep.only / c.thinKeep.won),
+    randomOdds: Math.round(1 / m.random.best[2] / 1e9) + " billion",
+    wallRand: pct(m.wall.rand[2]), wallBest: m.wall.best[2] === 0 ? "0%" : pct(m.wall.best[2], 6),
+    slip25: pct(slip(25)), stuckChange: fmt(c.stuckChange), waitGain: fmt(m.memo.gain)
+  };
+}
+
+function miniBoard(b) {
+  const w = 34, size = w * 8 + 4;
+  let g = '<svg viewBox="0 0 ' + size + " " + size + '" role="img" aria-label="Passes the fox may take and still be caught, by starting square">';
+  g += '<rect width="' + size + '" height="' + size + '" fill="#334155" rx="6"/>';
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const s = ENGINE.squareAt(r, c), x = 2 + c * w, y = 2 + r * w;
+    const fill = s < 0 ? "#f1f5f9" : r === 0 ? "#1e40af" : b[s] >= 2 ? "#93c5fd" : "#fdba74";
+    g += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + w + '" fill="' + fill + '"/>';
+    if (s >= 0) g += '<text x="' + (x + w / 2) + '" y="' + (y + w / 2 + 6) + '" font-size="' + (r ? 17 : 13) +
+      '" font-weight="800" fill="' + (r ? "#0f172a" : "#fff") + '" text-anchor="middle">' + (r ? b[s] : "H") + "</text>";
+  }
+  return g + "</svg>";
+}
+
+function fill(m, ms) {
+  const c = m.counts, F = facts(m), starts = [28, 29, 30, 31], names = starts.map(ENGINE.nameOf);
+  const reachFox = c.reachF + c.reachH;
+
+  el("miniF").innerHTML = miniBoard(c.budget.FW);
+  el("miniH").innerHTML = miniBoard(c.budget.HW);
+  const odd = (t) => {
+    const o = [];
+    for (let f = 4; f < 32; f++) if (c.budget[t][f] !== 2) o.push(ENGINE.nameOf(f) + " (" + c.budget[t][f] + ")");
+    return o.join(" and ") || "none";
+  };
+  el("miniNote").textContent = "The number on a square is how many passes a fox starting there may take and still lose. " +
+    "H marks the hounds. Exceptions to 2: with the fox first, " + odd("FW") + "; with the hounds first, " + odd("HW") + ".";
+
+  // the longest perfect game anywhere in the table, split by who wins it
+  const top = [0, 0];
+  for (let g = 0; g < ENGINE.PACKS; g++) for (let f = 4; f < 32; f++) {
+    if ((ENGINE.MASK[g] >>> f) & 1) continue;
+    const a = (SOLVED.FW[g] >>> f) & 1, b = (SOLVED.HW[g] >>> f) & 1;
+    top[a] = Math.max(top[a], LEN.FD[g * 32 + f]);
+    top[b] = Math.max(top[b], LEN.HD[g * 32 + f]);
+  }
+
+  table("tFacts", ["what", "count", "note"], [
+    { cells: ["ways to place the four hounds", F.packs, "C(32, 4)"] },
+    { cells: ["positions in the whole table", F.placements, "times 28 fox squares, times 2 for the turn"] },
+    { cls: "here", cells: ["reachable positions", F.reachFox, fmt(c.reachF) + " fox to move, " + fmt(c.reachH) + " hounds to move"] },
+    { cls: "here", cells: ["...won by the hounds", F.wonReach, F.wonPct + " of them"] },
+    { cells: ["...won by the fox", fmt(reachFox - c.wonF - c.wonH), F.foxPct + " of them"] },
+    { cells: ["perfect play from the start, fox first", F.lenF + " plies", "it ends with the fox trapped"] },
+    { cells: ["longest hound win from any position at all", top[HOUNDS] + " plies", top[HOUNDS] === Number(F.lenF) ? "nothing beats the real start" : "longer than the real start"] },
+    { cells: ["longest fox win from any position at all", top[FOX] + " plies", "both sides playing perfectly"] },
+    { cells: ["longest legal game", F.longest + " plies", "28 hound moves and 29 fox moves"] },
+    { cells: ["won positions with exactly one winning move", fmt(c.thin.only), "of " + fmt(c.thin.won) + " with the hounds to move"] },
+    { cells: ["size of the solved table", F.bytes + " bytes", "one bit per square and turn"] }
+  ]);
+  el("factsNote").textContent = "Solving took " + (t1 - t0).toFixed(0) + " ms on this device. All the other counts, chances and " +
+    "variants on the page took " + (ms / 1000).toFixed(1) + " s in the background.";
+
+  table("tEnds", ["ending", "winner", "reachable positions that end this way", "rule or consequence"], [
+    { cells: ["fox to move, no free square", winPill(HOUNDS), fmt(c.ends.trapped), "rule"] },
+    { cells: ["fox stands on rank 8", winPill(FOX), fmt(c.ends.goal), "rule"] },
+    { cells: ["hounds to move, none can step", winPill(FOX), fmt(c.ends.stuck), "rule"] },
+    { cls: "here", cells: ["fox level with or above every hound", winPill(FOX), "not an ending", "consequence, checked on " + F.past + " positions"] }
+  ]);
+
+  // where a dark square lands when the board is turned over
+  const landsDark = (r, k) => {
+    let n = 0;
+    for (let s = 0; s < 32; s++) {
+      const y = ENGINE.rowOf(s), x = ENGINE.colOf(s);
+      if (ENGINE.squareAt(r ? 7 - y : y, k ? 7 - x : x) >= 0) n++;
+    }
+    return n + " of 32";
+  };
+  table("tBoard", ["turn the board...", "dark squares that land on dark", "hounds still walk down?", "usable shortcut"], [
+    { cells: ["left to right", landsDark(0, 1), "yes", "no"] },
+    { cells: ["top to bottom", landsDark(1, 0), "no", "no"] },
+    { cells: ["half a turn", landsDark(1, 1), "no", "no"] }
+  ]);
+
+  table("tCount", ["starting from", "positions", "won by the hounds", "share"], [
+    { cells: ["every placement, reachable or not", F.placements, fmt(c.placeF + c.placeH), pct((c.placeF + c.placeH) / (ENGINE.PACKS * 56))] },
+    { cls: "here", cells: ["fox on the bottom row, fox first", F.reachFox, F.wonReach, F.wonPct] },
+    { cells: ["fox on the bottom row, hounds first", F.reachHounds, fmt(c.hWon), pct(c.hWon / c.hReach)] },
+    { cells: ["in both of those sets", fmt(c.shared), "", ""] }
+  ]);
+
+  table("tLoop", ["quantity", "value", "why"], [
+    { cells: ["rows a hound can walk", 7, "from row 0 to row 7"] },
+    { cells: ["hound moves in a whole game", "at most 28", "4 hounds, 7 rows each, never back"] },
+    { cells: ["fox moves in a whole game", "at most 29", "one before, between and after them"] },
+    { cls: "here", cells: ["longest legal game found", F.longest, "28 + 29"] },
+    { cells: ["longest with perfect play", F.lenF, "from the start, fox first"] }
+  ]);
+
+  {
+    const rows = [], g = ENGINE.HOME;
+    for (let k = g * 8; k < g * 8 + 8; k++) {
+      const n = ENGINE.NEXT[k];
+      if (n < 0) continue;
+      const h = ENGINE.houndsOf(n);
+      rows.push({ cells: [ENGINE.nameOf(ENGINE.HOUND[g * 4 + ((k & 7) >> 1)]) + "&ndash;" + ENGINE.nameOf(ENGINE.LAND[k]),
+        h.join(", "), h.map((s, i) => "C(" + s + "," + (i + 1) + ")").join(" + "), n] });
+    }
+    table("tPack", ["first step", "hound squares after it", "the sum", "number"], rows);
+    el("packNote").textContent = "The starting row 0, 1, 2, 3 is number " + g + ". The self-check confirms that the number goes up " +
+      "for every step of every one of the " + F.packs + " arrangements.";
+  }
+
+  {
+    const word = (w) => {
+      let s = "";
+      for (let i = 0; i < 32; i++) s += ((w >>> i) & 1) + (i % 4 === 3 ? " " : "");
+      return "<code>" + s.trim() + "</code>";
+    };
+    const who = (g) => ENGINE.houndsOf(g).map(ENGINE.nameOf).join(" "), g = ENGINE.packOf([1, 4, 5, 10]);
+    table("tBits", ["hounds on", "whose turn", "bit f is 1 when the hounds win with the fox on square f"], [
+      { cells: [who(ENGINE.HOME), "fox", word(SOLVED.FW[ENGINE.HOME])] },
+      { cells: [who(g), "fox", word(SOLVED.FW[g])] },
+      { cells: [who(g), "hounds", word(SOLVED.HW[g])] }
+    ]);
+    el("bitsNote").textContent = "Each group of four bits is one row of the board, top row first. Two words of 4 bytes for each of " +
+      F.packs + " arrangements makes " + F.bytes + " bytes.";
+  }
+
+  const memoRow = (label, r, cls) => ({ cls, cells: [label, fmt(r.guesses), fmt(r.missed), fmt(r.invented),
+    winPill(r.home ? HOUNDS : FOX) + (r.home ? " right" : " wrong")] });
+  table("tMemo", ["hounds may wait, solved by", "guesses", "wins reported as lost", "losses reported as won", "says the start is won by"], [
+    { cells: ["repeating until nothing changes", "none", "&mdash;", "&mdash;", winPill(HOUNDS)] },
+    memoRow("cached search, steps before the pass", m.memo.good, ""),
+    memoRow("cached search, pass before the steps", m.memo.bad, "here")
+  ]);
+
+  table("tPass", ["passes the fox may take"].concat(names.map((n) => n + ", fox first"), [names[2] + ", hounds first"]),
+    [0, 1, 2, 3].map((k) => ({ cls: k === 3 ? "here" : "", cells: [k === 0 ? "none, the real game" : k]
+      .concat(starts.map((f) => winPill(c.budget.FW[f] >= k ? HOUNDS : FOX)), [winPill(c.budget.HW[E1] >= k ? HOUNDS : FOX)]) })));
+
+  {
+    const max = Math.max(...c.thin.hist);
+    table("tThin", ["hound moves that keep the win", "won positions", "", "share", "share if the hounds never slipped"],
+      c.thin.hist.map((n, i) => ({ cls: i === 1 ? "here" : "", cells: [i, fmt(n),
+        '<span class="bar" style="width:' + (90 * n / max).toFixed(0) + 'px"></span>', pct(n / c.thin.won), pct(c.thinKeep.hist[i] / c.thinKeep.won)] })).slice(1));
+    el("thinNote").innerHTML = "In only " + fmt(c.thin.only - c.thin.onlyWithChoice) + " of the " + fmt(c.thin.only) +
+      " one-move positions is that move the only legal one, so the rest are real chances to go wrong. " +
+      "A hound move picked at random in a won position loses the win <b>" + pct(c.thin.dropShare) + "</b> of the time.";
+  }
+
+  const chance = (x) => (x === 0 ? "0" : x < 0.0001 ? x.toExponential(1) : pct(x));
+  const what = { random: "any legal move", crowd: "leave the fox the fewest free neighbours",
+    level: "move the hound furthest back", wall: "keep the fox's path to the top longest" };
+  table("tPolicy", ["how the hounds choose", "beat a random fox", "beat a perfect fox", "won positions thrown away"],
+    ENGINE.POLICIES.map((p) => ({ cls: p === "wall" ? "here" : "", cells: ["<b>" + p + "</b>: " + what[p], chance(m[p].rand[2]), chance(m[p].best[2]), pct(m[p].drop)] }))
+      .concat(m.slips.slip.map(([n, v]) => ({ cells: ["knows the answer, but 1 move in " + n + " is random", "", chance(v), ""] }))));
+  el("policyNote").textContent = "Fox starting on e1 and moving first. When a rule of thumb likes several moves equally it picks one of them at random. " +
+    "\u201cPerfect fox\u201d means the fox that does as well as possible against that particular player. A plain 0 is exact: the fox has a way to win " +
+    "whatever the hounds' coin flips say. The last column is the chance, averaged over the reachable won positions, that the choice loses the win on the spot.";
+
+  table("tRules", ["change to the rules", "positions that change winner", "of those, reachable", "winner from the start"], [
+    { cells: ["hounds move first instead of the fox", "&mdash;", "&mdash;", winPill((SOLVED.HW[ENGINE.HOME] >>> E1) & 1)] },
+    { cells: ["stuck hounds pass instead of losing", F.stuckChange, fmt(c.stuckReach), winPill(HOUNDS)] },
+    { cells: ["hounds may wait whenever they like", F.waitGain, fmt(m.memo.gainReach), winPill(HOUNDS)] },
+    { cells: ["fox may pass twice", "&mdash;", "&mdash;", winPill(c.budget.FW[E1] >= 2 ? HOUNDS : FOX)] },
+    { cls: "here", cells: ["fox may pass three times", "&mdash;", "&mdash;", winPill(c.budget.FW[E1] >= 3 ? HOUNDS : FOX)] }
+  ]);
+}
+
+// ------------------------------------------------------------ code on show
+el("codeBoard").textContent = [
+  "// square 0..31 -> row and column",
+  "const rowOf = " + ENGINE.rowOf + ";", "const colOf = " + ENGINE.colOf + ";", "",
+  String(ENGINE.squareAt), "",
+  "for (let s = 0; s < 32; s++) {", "  const r = rowOf(s), c = colOf(s);",
+  "  DOWN.push([squareAt(r + 1, c - 1), squareAt(r + 1, c + 1)].filter((x) => x >= 0));",
+  "  UP.push([squareAt(r - 1, c - 1), squareAt(r - 1, c + 1)].filter((x) => x >= 0));",
+  "  NEAR.push(UP[s].concat(DOWN[s]));", "}"].join("\n");
+el("codeSpread").textContent = String(ENGINE.spread) + "\n\n" + String(ENGINE.count);
+el("codePack").textContent = [
+  "const packOf = " + ENGINE.packOf + ";", "",
+  "// hound j of arrangement g steps to square `to`",
+  "for (let q = 0; q < 4; q++) h[q] = HOUND[g * 4 + q];", "let q = j;",
+  "while (q < 3 && h[q + 1] < to) { h[q] = h[q + 1]; q++; }", "h[q] = to;",
+  "NEXT[g * 8 + j * 2 + d] = packOf(h);     // always bigger than g", "LAND[g * 8 + j * 2 + d] = to;"].join("\n");
+el("codeSolve").textContent = String(ENGINE.solve);
+el("codeLen").textContent = String(ENGINE.lengths);
+el("codeReach").textContent = String(ENGINE.reach);
+el("codeRank").textContent = String(ENGINE.ranked);
+el("codeChance").textContent = String(ENGINE.catchChance);
+
+// ------------------------------------------------------------ the self-check
+function check(m) {
+  const E = ENGINE, c = m.counts, out = [];
+  let n = 0, bad = 0;
+  const t = (label, cond, detail = "") => {
+    n++;
+    if (!cond) { bad++; console.error("ASSERT FAIL: " + label + " " + detail); }
+    out.push('<div><span class="' + (cond ? "ok" : "warn") + '">' + (cond ? "PASS" : "FAIL") + "</span><span>" + label +
+      '</span><span class="m">' + detail + "</span></div>");
+  };
+  const bit = (w, f) => (w >>> f) & 1;
+  const HOMEF = E.HOME * 32, squares = [], starts = [28, 29, 30, 31];
+  for (let f = 4; f < 32; f++) squares.push(f);
+
+  // the board
+  t("32 squares, each with the row and column it was built from", (() => {
+    const seen = new Set();
+    for (let s = 0; s < 32; s++) { if (E.squareAt(E.rowOf(s), E.colOf(s)) !== s) return false; seen.add(E.nameOf(s)); }
+    return seen.size === 32 && E.nameOf(0) === "b8" && E.nameOf(28) === "a1";
+  })());
+  t("neighbours are symmetric, and up is the reverse of down", (() => {
+    for (let s = 0; s < 32; s++) {
+      for (const u of E.NEAR[s]) if (E.NEAR[u].indexOf(s) < 0) return false;
+      for (const d of E.DOWN[s]) if (E.UP[d].indexOf(s) < 0) return false;
+    }
+    return true;
+  })());
+  t("49 diagonal steps join the dark squares", E.DOWN.reduce((a, l) => a + l.length, 0) === 49, "7 between each pair of rows, 7 pairs");
+  t("the six shifts agree with the coordinate lists on every square", c.spreadOk);
+
+  // the numbering
+  t("the arrangements are numbered 0 to 35,959 with no gaps", (() => {
+    for (let g = 0; g < E.PACKS; g++) if (E.packOf(E.houndsOf(g)) !== g) return false;
+    return E.PACKS === 35960;
+  })());
+  t("every hound step leads to a higher number", c.topo, "this is what lets one downward loop solve the game");
+
+  // the solution
+  t("the hounds win from all 28 fox squares, whoever moves first",
+    squares.every((f) => bit(SOLVED.FW[E.HOME], f) && bit(SOLVED.HW[E.HOME], f)));
+  t("no solved word has a bit on a hound or on the goal row", c.occupied === 0);
+  t("every fox-to-move answer follows from the answers one step on", (() => {
+    for (let g = 0; g < E.PACKS; g += 7) for (let f = 4; f < 32; f++) {
+      if (bit(E.MASK[g], f)) continue;
+      const all = E.NEAR[f].every((x) => bit(E.MASK[g], x) || bit(SOLVED.HW[g], x));
+      if (all !== !!bit(SOLVED.FW[g], f)) return false;
+    }
+    return true;
+  })(), "every seventh arrangement, square by square instead of by shifts");
+  t("every hounds-to-move answer follows from the answers one step on", (() => {
+    for (let g = 3; g < E.PACKS; g += 7) for (let f = 4; f < 32; f++) {
+      if (bit(E.MASK[g], f)) continue;
+      let any = false;
+      for (let k = g * 8; k < g * 8 + 8; k++) if (E.NEXT[k] >= 0 && E.LAND[k] !== f && bit(SOLVED.FW[E.NEXT[k]], f)) any = true;
+      if (any !== !!bit(SOLVED.HW[g], f)) return false;
+    }
+    return true;
+  })(), "a different set of arrangements, one step at a time");
+  t("a fox level with or above every hound always wins", c.pastWon === 0 && c.past > 500000, fmt(c.past) + " positions");
+  t("perfect play lasts 44 plies fox first and 43 hounds first, from every square",
+    squares.every((f) => LEN.FD[HOMEF + f] === 44 && LEN.HD[HOMEF + f] === 43));
+
+  // playing it out
+  t("the perfect line from each start really lasts 44 plies and ends in a trap", starts.every((f) => {
+    const g = E.perfectGame(E.start(f, FOX), SOLVED, LEN);
+    return g.line.length === 44 && g.end.winner === HOUNDS;
+  }));
+  t("the hounds' chosen moves beat every possible fox reply", (() => {
+    const seen = new Set(), stack = starts.map((f) => E.start(f, FOX));
+    while (stack.length) {
+      const p = stack.pop(), key = E.packOf(p.h) * 32 + p.f;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      for (const mv of E.moves(p)) {
+        const q = E.play(p, mv);
+        if (E.result(q)) return false;                     // any ending here is a fox win
+        const u = E.play(q, E.ranked(q, SOLVED, LEN)[0]), r = E.result(u);
+        if (!r) stack.push(u); else if (r.winner !== HOUNDS) return false;
+      }
+    }
+    return seen.size > 50;
+  })(), "from all four bottom-row squares, every fox move followed");
+  t("a position is worth its best move, one ply later", (() => {
+    let p = E.start(E1, FOX);
+    const rnd = E.dice(8484);
+    for (let i = 0; i < 400; i++) {
+      if (E.result(p)) p = E.start(28 + Math.floor(rnd() * 4), FOX);
+      const v = E.value(p, SOLVED, LEN), l = E.ranked(p, SOLVED, LEN);
+      if (v.winner !== l[0].winner || v.plies !== l[0].plies + 1) return false;
+      p = E.play(p, l[Math.floor(rnd() * l.length)]);
+    }
+    return true;
+  })(), "400 positions from seeded random games");
+  t("after e1-d2 six of the seven hound moves win and f8-g7 loses", (() => {
+    const l = E.ranked(E.play(E.start(E1, FOX), { from: 30, to: 26 }), SOLVED, LEN);
+    const lost = l.filter((x) => x.winner === FOX);
+    return l.length === 7 && lost.length === 1 && E.nameOf(lost[0].from) + E.nameOf(lost[0].to) === "f8g7";
+  })());
+
+  // the rules
+  t("a fox on rank 8 has won, whoever is to move",
+    [FOX, HOUNDS].every((turn) => E.result({ h: [4, 5, 6, 7], f: 0, turn }).winner === FOX));
+  t("a fox boxed into the corner has lost", (() => {
+    const r = E.result({ h: [20, 21, 22, 24], f: 28, turn: FOX });
+    return !!r && r.winner === HOUNDS;
+  })(), "fox a1, hound b2");
+  t("hounds that cannot step have lost", (() => {
+    const r = E.result({ h: [24, 29, 30, 31], f: 28, turn: HOUNDS });
+    return !!r && r.winner === FOX;
+  })(), "hounds b2 c1 e1 g1, fox a1");
+  t("illegal moves are refused", (() => {
+    const p = E.start(E1, HOUNDS);
+    for (const mv of [{ from: 0, to: 8 }, { from: 4, to: 0 }, { from: 30, to: 26 }]) {
+      let refused = false;
+      try { E.play(p, mv); } catch { refused = true; }
+      if (!refused) return false;
+    }
+    return true;
+  })(), "two rows at once, a step from an empty square, the fox out of turn");
+  t("playing a move leaves the old position untouched", (() => {
+    const p = E.start(E1, HOUNDS), before = JSON.stringify(p);
+    E.play(p, { from: 0, to: 4 });
+    return JSON.stringify(p) === before;
+  })());
+
+  // the counts
+  t("fox-first and hounds-first games never share a position", c.shared === 0);
+  t("the longest legal game is 57 plies", m.slips.longest === 57, "28 hound moves and 29 fox moves");
+  t("every won position has between 1 and 8 winning moves, never 0", c.thin.hist[0] === 0 &&
+    c.thin.hist.reduce((a, b) => a + b, 0) === c.wonH);
+  t("the fox escapes with three passes and not with two, from every bottom-row square",
+    starts.every((f) => c.budget.FW[f] === 2 && c.budget.HW[f] === 2), "matches the published value 2 + over");
+
+  // the variants
+  t("extra freedom never hurts the hounds", c.stuckLost === 0 && m.memo.lost === 0, "passing when stuck, waiting at will");
+  t("none of the positions the stuck rule changes can be reached", c.stuckReach === 0 && c.stuckChange > 0);
+  t("settling one arrangement never needs more than two rounds", m.memo.deepest === 2);
+  t("the cached search is right with steps first and wrong with the pass first",
+    m.memo.good.missed + m.memo.good.invented === 0 && m.memo.bad.missed > 0 && m.memo.bad.home === 0);
+
+  // the chances
+  t("every chance is between 0 and 1, and a random fox is never harder to catch",
+    E.POLICIES.every((p) => [0, 1, 2, 3].every((i) => m[p].best[i] >= 0 && m[p].best[i] <= m[p].rand[i] && m[p].rand[i] <= 1)));
+  t("1,500 seeded games agree with the exact chance for `wall` against a random fox", (() => {
+    const rnd = E.dice(20840), games = 1500;
+    let won = 0;
+    for (let i = 0; i < games; i++) {
+      let p = E.start(E1, FOX), r = null;
+      while (!r) {
+        const l = p.turn === HOUNDS ? E.policyMoves("wall", p) : E.moves(p);
+        p = E.play(p, l[Math.floor(rnd() * l.length)]);
+        r = E.result(p);
+      }
+      if (r.winner === HOUNDS) won++;
+    }
+    const q = m.wall.rand[2];
+    return Math.abs(won / games - q) < 4 * Math.sqrt(q * (1 - q) / games);
+  })(), "seed 20840, within four standard errors");
+  t("the more often they slip, the less the hounds win",
+    m.slips.slip.every((x, i, a) => i === 0 || x[1] < a[i - 1][1]));
+
+  // the prose
+  const F = facts(m), wrong = [];
+  const used = new Set();
+  let read = 0;
+  document.querySelectorAll("[data-n]").forEach((e) => {
+    read++;
+    const said = e.textContent.replace(/\s+/g, " ").trim();
+    used.add(e.dataset.n);
+    if (F[e.dataset.n] !== said) wrong.push(e.dataset.n + " says " + said + ", measured " + F[e.dataset.n]);
+  });
+  t("every number written into the text equals the one just measured", wrong.length === 0 && Object.keys(F).every((k) => used.has(k)),
+    wrong.join("; ") || read + " numbers compared");
+
+  el("selftest").innerHTML = '<p style="margin:0 0 8px"><b class="' + (bad ? "warn" : "ok") + '">' +
+    (bad ? (n - bad) + " of " + n + " checks passing, " + bad + " FAILED" : n + " checks, all passing") + "</b></p>\n" + out.join("\n");
+}
+</script>
+</body>
+</html>
