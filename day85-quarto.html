@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GameFromZero &middot; Day 85 &mdash; Quarto</title>
+<style>
+  :root { --ink:#0f172a; --sub:#475569; --line:#e2e8f0; --bg:#f8fafc; --accent:#0f766e; --placer:#1d6fd1; --hander:#d9480f; --draw:#cbd5e1; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Inter",system-ui,sans-serif; margin:0; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1152px; margin:0 auto; padding:16px; }
+  @media (min-width:768px){ .wrap { padding:24px; } }
+  header { background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20; }
+  header .wrap { padding-top:14px; padding-bottom:14px; }
+  @media (max-width:767px){ header { position:static; } }
+  .kicker { font-size:12px; font-weight:800; letter-spacing:.16em; color:var(--accent); margin:0 0 6px; }
+  h1 { font-size:19px; line-height:1.4; font-weight:900; margin:0 0 10px; }
+  @media (min-width:768px){ h1 { font-size:22px; } }
+  h2 { font-size:24px; font-weight:900; margin:0 0 8px; }
+  h3 { font-size:17px; font-weight:800; margin:20px 0 6px; }
+  p { line-height:1.6; margin:0 0 12px; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:600; padding:8px 20px; border:0; border-radius:8px; background:#f1f5f9; cursor:pointer; }
+  .tabs button.tab-active { background:#0f172a; color:#fff; }
+  .hidden { display:none; }
+  .card { background:#fff; border-radius:16px; box-shadow:0 1px 3px rgba(15,23,42,.12); padding:20px; min-width:0; }
+  .stack > * + * { margin-top:20px; }
+  .play { display:grid; gap:20px; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:900px){ .play { grid-template-columns:432px minmax(0,1fr); } }
+  .tiles { display:grid; gap:14px 20px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .lbl { font-size:12px; font-weight:800; letter-spacing:.1em; color:#64748b; margin:0 0 6px; }
+  .big { font-size:24px; font-weight:900; font-variant-numeric:tabular-nums; margin:0; }
+  .note { font-size:12.5px; color:#475569; margin:8px 0 0; line-height:1.55; }
+  pre { background:#0f172a; color:#e2e8f0; padding:12px; border-radius:8px; font-size:11.5px; overflow-x:auto; line-height:1.35; margin:0; white-space:pre; }
+  code { background:#f1f5f9; padding:1px 4px; border-radius:4px; font-size:.92em; }
+  .tblwrap { overflow-x:auto; }
+  table.num { border-collapse:collapse; width:100%; min-width:560px; }
+  table.num.slim { min-width:0; }
+  table.num td, table.num th { padding:4px 9px; font-variant-numeric:tabular-nums; }
+  table.num.slim td, table.num.slim th { padding:3px 6px; }
+  table.num th { font-size:11px; letter-spacing:.05em; color:#64748b; text-align:right; font-weight:700; }
+  table.num th:first-child, table.num td:first-child { text-align:left; }
+  table.num td { text-align:right; font-size:12.5px; border-top:1px solid var(--line); }
+  tr.here td { background:#f0fdfa; font-weight:700; }
+  tr.won td { background:#fde68a; font-weight:700; }
+  .ok { color:#166534; font-weight:800; }
+  .warn { color:#991b1b; font-weight:800; }
+  #selftest div { display:grid; grid-template-columns:52px 1fr; gap:8px; font-size:12.5px; padding:3px 0; border-top:1px solid var(--line); align-items:start; }
+  #selftest div span.m { grid-column:2; font-size:11.5px; color:#64748b; }
+  .board svg { display:block; width:100%; max-width:432px; height:auto; }
+  .board .hit { fill:transparent; cursor:pointer; outline:none; }
+  .board .hit:hover { fill:rgba(15,118,110,.12); }
+  .board .hit:focus-visible { stroke:#0f172a; stroke-width:3; }
+  .tray { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:4px; max-width:432px; }
+  .pc { font:inherit; padding:2px 0 3px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); min-width:0; }
+  .pc svg { display:block; width:100%; height:52px; }
+  .pc span { display:block; margin:0 2px; border-radius:6px; font-size:10px; line-height:15px; font-weight:800; color:#fff; }
+  .pc:not([disabled]) { cursor:pointer; border-color:#0f766e; }
+  .pc:not([disabled]):hover { background:#f0fdfa; }
+  .pc:focus-visible { outline:3px solid #0f172a; }
+  .pc.gone { background:#f8fafc; border-style:dashed; }
+  .hand { display:flex; gap:12px; align-items:center; min-height:76px; font-size:13.5px; line-height:1.45; max-width:432px;
+          border:1px solid var(--line); border-radius:10px; padding:6px 14px; margin:10px 0; background:#f8fafc; }
+  .hand svg { width:48px; height:64px; flex:none; }
+  .ctl { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:0 0 12px; font-size:13px; }
+  .ctl select, .ctl button { font:inherit; font-size:13px; font-weight:600; padding:6px 10px; max-width:100%;
+                             border:1px solid var(--line); border-radius:7px; background:#fff; color:var(--ink); cursor:pointer; }
+  .ctl button:hover, .ctl select:hover { background:#f1f5f9; }
+  .ctl label { display:inline-flex; gap:6px; align-items:center; font-weight:600; }
+  .legend { display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; margin:0 0 10px; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+  .bars { display:grid; gap:6px; }
+  .bars > div { display:grid; grid-template-columns:76px minmax(0,1fr); gap:10px; align-items:center; font-size:12.5px; }
+  .bars .b { display:flex; gap:2px; height:22px; }
+  .bars .b span { display:flex; align-items:center; justify-content:center; min-width:0; overflow:hidden; font-size:11.5px; font-weight:700; border-radius:3px; }
+  footer { border-top:1px solid var(--line); margin-top:28px; padding:18px 0 40px; font-size:13px; color:#475569; }
+  footer a, .card a { color:var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="kicker">GAMEFROMZERO &middot; DAY 85</p>
+    <p class="note" style="margin:0 0 6px">Shares on this page are measured on positions from games between simple programs (seed 85), not between people.</p>
+    <h1>
+      Quarto &mdash; your opponent picks the piece you place. With eight squares left, being handed
+      it wins <span data-n="place8">31%</span> of the positions I sampled, and handing it over wins <span data-n="hand8">6%</span>.
+    </h1>
+    <div class="tabs">
+      <button id="tabLook" class="tab-active" onclick="showTab('look')">Look</button>
+      <button id="tabUnd" onclick="showTab('und')">Understand</button>
+      <button id="tabBuild" onclick="showTab('build')">Build</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section id="look" class="stack">
+  <div class="card">
+    <div class="ctl">
+      <select id="side" aria-label="Who you are">
+        <option value="second">engine hands you the first piece</option>
+        <option value="first">you hand over the first piece</option>
+        <option value="both">you play both sides</option>
+        <option value="watch">watch two engines</option>
+      </select>
+      <select id="feel" aria-label="How the engine plays before the solver takes over">
+        <option value="roomy">by feel: keep many pieces safe</option>
+        <option value="careful">by feel: any safe piece will do</option>
+        <option value="tight">by feel: leave few pieces safe</option>
+        <option value="random">by feel: at random</option>
+      </select>
+      <select id="exact" aria-label="When the exact solver takes over">
+        <option value="7">exact from 7 empty squares</option>
+        <option value="8">exact from 8 empty squares</option>
+        <option value="9" selected>exact from 9 empty squares</option>
+        <option value="10">exact from 10 empty squares (slower)</option>
+        <option value="0">never exact</option>
+      </select>
+    </div>
+    <div class="play">
+      <div>
+        <div class="board" id="boardWrap"></div>
+        <p class="note" id="status" aria-live="polite" style="min-height:39px"></p>
+        <div class="hand" id="hand"></div>
+        <div class="tray" id="tray"></div>
+      </div>
+      <div class="stack">
+        <div class="ctl" style="margin-bottom:0">
+          <button id="btnNew">New game</button>
+          <button id="btnUndo">Undo</button>
+          <button id="btnJump">Drop me into an endgame</button>
+        </div>
+        <div class="ctl" style="margin:14px 0 0">
+          <label><input type="checkbox" id="ovPoison" checked /> mark poisoned pieces and what lines wait for</label>
+          <label><input type="checkbox" id="ovExact" checked /> show exact results when they are known</label>
+        </div>
+        <div class="tiles">
+          <div><p class="lbl">THE ENGINE IS PLAYING</p><p class="big" id="kMode">&mdash;</p><p class="note" id="kModeNote"></p></div>
+          <div><p class="lbl">WITH PERFECT PLAY</p><p class="big" id="kWho">&mdash;</p><p class="note" id="kWhoNote"></p></div>
+          <div><p class="lbl">SAFE PIECES LEFT</p><p class="big" id="kSafe">&mdash;</p><p class="note" id="kSafeNote"></p></div>
+          <div><p class="lbl">RESULTS YOU GAVE AWAY</p><p class="big" id="kSlip">0</p><p class="note" id="kSlipNote"></p></div>
+        </div>
+        <div class="tblwrap"><table class="num slim" id="tLines"></table></div>
+      </div>
+    </div>
+    <h3>The rules, exactly</h3>
+    <p style="margin:0">
+      Sixteen pieces, all different: each is tall or short, dark or light, square or round, hollow or
+      solid. On your turn you put down the piece you were <b>handed</b>, on any empty square, and then
+      you choose the piece the other player must put down next. Four pieces in a row, column or long
+      diagonal that share one attribute win for whoever put down the last of them. Lines count
+      automatically here; nobody has to call them. Sixteen pieces and no such line is a draw.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>When is it already over?</h2>
+    <p>
+      Each bar is <b data-n="pos8">1,000</b> positions (<span data-n="pos9">200</span> for nine squares), solved exactly. They come from
+      games the page played against itself with a fixed seed, 85, by two &ldquo;careful&rdquo;
+      players: they take a win when they see one, avoid squares that would leave them no safe piece to
+      hand over, and are otherwise random. They are
+      <b>not</b> positions from human games. The question is always the same: somebody is about to
+      hand over a piece, and from here on both play perfectly.
+    </p>
+    <div class="legend">
+      <span><i style="background:var(--placer)"></i>the player who gets the piece wins</span>
+      <span><i style="background:var(--draw)"></i>draw</span>
+      <span><i style="background:var(--hander)"></i>the player handing it over wins</span>
+    </div>
+    <div class="bars" id="bars"></div>
+    <p class="note" id="barsNote"></p>
+    <p class="note" id="progress"></p>
+  </div>
+</section>
+
+<section id="und" class="stack hidden">
+  <div class="card">
+    <h2>Step 1 &mdash; you never choose your own piece</h2>
+    <p>
+      In most games you ask &ldquo;what is my best move?&rdquo; In Quarto a turn has two halves, and the
+      second half is played with your opponent's hands. First you put down the piece you were given,
+      then you pick the one they get. Nobody owns any pieces, so there is no &ldquo;my side&rdquo; to
+      build up: the same three pieces in a row are a threat to whoever hands over the wrong piece next.
+      A win is therefore always a gift, and most of the skill is in not giving it. That is why every
+      count on this page is about the moment before a piece changes hands.
+    </p>
+    <div class="tblwrap"><table class="num" id="tTurn"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Step 2 &mdash; a piece is four bits, and a line is one AND</h2>
+    <p>
+      Four yes-or-no attributes make a number from 0 to 15, so a piece is just four bits. AND the four
+      numbers on a line together and a bit survives only if all four pieces have it, which finds
+      &ldquo;all tall&rdquo; but misses &ldquo;all short&rdquo;. For that, flip the bits of every piece
+      and AND again. I store both halves in one byte: the piece in the low four bits, its opposite in
+      the high four. Then a single AND of four bytes does both tests, and the line wins exactly when
+      the result is not zero. There is no list of winning combinations anywhere in the code.
+    </p>
+    <div class="tblwrap"><table class="num" id="tBytes"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Step 3 &mdash; draws have to be earned</h2>
+    <p>
+      How likely is it that four pieces share something? There are <b data-n="fours">1,820</b> ways to pick
+      four of the sixteen, and I tried them all: <b data-n="wins">536</b> share at least one attribute,
+      which is <b data-n="agree">29.5%</b>. A board has ten lines, so a board filled at random should hold
+      about three winning lines. Filling <b data-n="full">20,000</b> boards at random (seeded) gave
+      <b data-n="perBoard">2.96</b> on average, and only <b data-n="none">1.8%</b> of those boards had none at
+      all. So a draw is not what happens when nobody tries. It takes two players who keep refusing
+      to hand over the last piece of a line.
+    </p>
+    <div class="tblwrap"><table class="num" id="tAgree"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Step 4 &mdash; poison, in one more byte</h2>
+    <p>
+      A line with three pieces on it is waiting for something. Its byte says what: whatever those three
+      still share. OR the bytes of all such lines together and you get one danger byte for the whole
+      board. A piece is poisoned, meaning it lets the opponent win at once, exactly when its own byte
+      AND the danger byte is not zero. Each bit in the danger byte poisons exactly half of the sixteen
+      pieces, and new attributes halve the safe ones again. If the board waits for both
+      &ldquo;tall&rdquo; and &ldquo;short&rdquo;, every piece in the box is poisoned and the player
+      who has to hand one over has lost.
+    </p>
+    <div class="tblwrap"><table class="num" id="tPoison"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Step 5 &mdash; the opening is far too big to search</h2>
+    <p>
+      The first player picks one of 16 pieces, the second one of 16 squares and then one of 15 pieces,
+      and so on down. Ignoring early wins, that is 16! &times; 16! ways to play, about
+      <b data-n="tree">4.4 &times; 10^26</b>. Many of them reach the same position, so counting positions is kinder:
+      with four pieces down and a fifth in hand there are still <b data-n="r4">953,971,200</b>. A browser that
+      tries a million positions a second would need a quarter of an hour just to look at each of those
+      once, before thinking about what follows. This is why the engine plays the opening by feel, and
+      why the page always says which of the two it is doing.
+    </p>
+    <div class="tblwrap"><table class="num" id="tLevels"></table></div>
+    <p class="note" id="levelsNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>Step 6 &mdash; <span data-n="boards">32</span> ways to redraw the board, not <span data-n="paper">8</span></h2>
+    <p>
+      Turn the board a quarter and nothing about the game changes, so those positions can share one
+      answer. A sheet of paper has <b data-n="paper">8</b> such turns and flips. I did not want to trust
+      that number, so the program searches for every rearrangement of the 16 squares that sends lines to
+      lines, and it finds <b data-n="boards">32</b>. The extra ones look illegal: swap the middle rows and
+      then the middle columns and neighbours are torn apart, but all ten lines survive. The same kind of
+      search over the pieces finds <b data-n="pieces">384</b> relabellings, which are the orders of the
+      attributes times the ways to flip them. Together that is <b data-n="group">12,288</b> symmetries, and
+      the <b data-n="r4">953,971,200</b> positions of Step 5 collapse to <b data-n="u4">91,746</b>.
+    </p>
+    <div class="tblwrap"><table class="num" id="tSym"></table></div>
+    <p class="note">
+      This is the part with an outside check. Luc Goossens, who first solved Quarto in 1998, lists the
+      same group and the counts 8, 148, 3,382 and 91,746 in
+      <a href="https://doi.org/10.5281/zenodo.20425801">Solving Quarto! (again)</a> (2026). My counts come
+      from averaging over the symmetries (Burnside's lemma) rather than from generating positions, and
+      they agree with all four.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>Step 7 &mdash; near the end you can know instead of guess</h2>
+    <p>
+      With few squares left the solver plays every line out. The value of a position is win, draw or
+      loss for the player about to act, and handing over a piece flips the sign. Walking through all
+      legal play from five empty squares takes <b data-n="plain5">7,386</b> positions on average. Refusing to
+      hand over poison cuts that to <b data-n="wary5">518</b>, and stopping as soon as a choice is good
+      enough (alpha-beta) to <b data-n="cut5">41</b>. The last trick is a table of positions already
+      solved, and its key forgets where the pieces stand: it keeps the empty squares, the pieces left
+      and one byte per line. At nine empty squares it saves another <b data-n="table9">19%</b>, which is
+      welcome and much less than I expected.
+    </p>
+    <div class="tblwrap"><table class="num" id="tEffort"></table></div>
+    <p class="note" id="effortNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>Step 8 &mdash; in the endgames I measured, the symmetries save nothing</h2>
+    <p>
+      A group of <b data-n="group">12,288</b> symmetries sounds like something a solver cannot live without,
+      so I measured it before building it in. Below 50 sampled endgames I collected every different
+      position that can arise without handing over poison: <b data-n="wBoards">22,641</b> of them. Then I
+      reduced each to its smallest symmetric picture and counted again: <b data-n="wSym">22,641</b>. Not one
+      pair merged. The reason is simple once you see it. All positions below one endgame share the ten
+      or more pieces that are already down, and a symmetry would have to put nearly that whole crowd
+      back on top of itself. With eight pieces down, <b data-n="alone8">96%</b> of sampled positions already have no
+      symmetry except &ldquo;do nothing&rdquo;. The solver on this page therefore does not use them.
+    </p>
+    <div class="tblwrap"><table class="num" id="tWalk"></table></div>
+    <p class="note">
+      The solver's own key, which only forgets things that no longer matter, merges
+      <b data-n="wKeys">25%</b> of the positions at six empty squares. Boring bookkeeping beats a beautiful
+      group here. At the start of the game it is the other way round.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>Step 9 &mdash; how early it is decided, and for whom</h2>
+    <p>
+      Now the measurement in the title. With eight squares empty and a piece about to change hands,
+      <b data-n="dec8">37%</b> of the sampled positions are already decided. The player who <i>receives</i>
+      the piece wins <b data-n="place8">31%</b> and the one handing it over <b data-n="hand8">6%</b>. What
+      surprised me is how little of that you can see. In only <b data-n="poison8">0.7%</b> of the positions
+      is every piece poisoned. In another <b data-n="trap8">30.5%</b> there is still a piece that looks safe,
+      and every one of them loses a few moves later. So <b data-n="hidden8">98%</b> of the lost hand-overs
+      at eight squares are lost in a way no poison check will show you.
+    </p>
+    <div class="tblwrap"><table class="num" id="tCensus"></table></div>
+    <p class="note" id="censusNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>Step 10 &mdash; the best rule of thumb depends on who finishes the game</h2>
+    <p>
+      Before the solver takes over, the engine needs a habit. &ldquo;Tight&rdquo; leaves as few safe
+      pieces as it can, hoping the opponent runs out. &ldquo;Roomy&rdquo; leaves as many as it can. I let
+      each play a plain careful player, with no solver anywhere: tight wins <b data-n="mT0w">36%</b> and
+      loses <b data-n="mT0l">29%</b>, while roomy wins <b data-n="mR0w">28%</b> and loses
+      <b data-n="mR0l">35%</b>. So tight looks right. Then I gave the solver to each of them from seven
+      empty squares on, and the two changed places: roomy wins <b data-n="mR7w">71%</b> and loses
+      <b data-n="mR7l">7%</b>, tight wins <b data-n="mT7w">58%</b> and loses <b data-n="mT7l">17%</b>. My reading is
+      that roomy play keeps the result open until the solver can take over, while tight play settles
+      it earlier, when neither side can see who it is settling it for.
+    </p>
+    <div class="tblwrap"><table class="num" id="tRules"></table></div>
+    <p class="note" id="rulesNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>Step 11 &mdash; what is known, and what this page leaves out</h2>
+    <p>
+      With perfect play from the first move, Quarto is a draw. That is not my result: Goossens
+      <a href="https://doi.org/10.5281/zenodo.20425801">reports it</a> from his 1998 solve and a second,
+      independent one in 2026, and I have not repeated it. What I can say is what happens when play is
+      not perfect, and that depends on who is playing. At eight empty squares, positions from roomy
+      players are decided <b data-n="room8">24%</b> of the time and from tight players
+      <b data-n="tight8">44%</b>, so please do not quote <b data-n="dec8">37%</b> as a property of the game.
+      The receiver is ahead in every version I tried.
+    </p>
+    <div class="tblwrap"><table class="num" id="tKinds"></table></div>
+    <p class="note">
+      Not covered: the popular variant where a 2&times;2 block also wins, the house rule that a line
+      only counts if you notice it, games between people, and exact answers with more than ten empty
+      squares. Sampled shares carry sampling error, given under the tables.
+    </p>
+  </div>
+</section>
+
+<section id="build" class="stack hidden">
+  <div class="card">
+    <h2>Step 1 &mdash; bytes for pieces, and what counts as a line</h2>
+    <p>
+      Build the ten lines with loops instead of typing them. <code>CODE</code> holds a piece and its
+      opposite in one byte, so <code>common</code> is the whole win test. <code>SAFE</code> is a table
+      with one entry per possible danger byte: 16 bits saying which pieces may still be handed over.
+      Everything after this step is a lookup in one of these.
+    </p>
+    <pre id="codeBytes"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 2 &mdash; a turn has two halves, so the state has two shapes</h2>
+    <p>
+      Keep a <code>hand</code> in the position. If it holds a piece, the next action is a square; if it
+      is empty, the next action is a piece for the other player. The easy bug is the turn counter: it
+      changes when a piece is handed over, and not when it is put down. Both functions return a new
+      position, which makes undo a list of old ones.
+    </p>
+    <pre id="codeTurn"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 3 &mdash; the danger byte</h2>
+    <p>
+      For drawing and for playing by feel, compute it straight from the board. A line that already
+      shares nothing contributes zero, so dead lines need no special case.
+    </p>
+    <pre id="codeDanger"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 4 &mdash; the search</h2>
+    <p>
+      One function, called with a piece that is known not to win on the spot. It keeps a byte and a
+      counter per line and undoes them on the way out. The squares that leave the opponent the fewest
+      safe pieces go first, because those settle the question fastest. A square that leaves no safe
+      piece is dropped: choosing it loses, and &ldquo;loses&rdquo; is what the function returns when
+      nothing is left.
+    </p>
+    <pre id="codeSearch"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 5 &mdash; ask for every option, and be able to give up</h2>
+    <p>
+      The board shows a result on every choice, so this wrapper asks the search about each of them. It
+      also carries a limit. A search that runs past it returns <code>complete: false</code> and no
+      value, and the page then says it is playing by feel. A wrong answer that looks exact would be
+      worse than no answer.
+    </p>
+    <pre id="codeSolve"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 6 &mdash; find the symmetries instead of listing them</h2>
+    <p>
+      Try an image for square 0, then square 1, and so on, and give up on a branch as soon as part of a
+      line no longer fits inside a line. For the pieces the rule is that four winning pieces must stay
+      winning and four losing ones losing. Counting how many winning fours each pair belongs to
+      rejects most wrong turns before the slow test runs.
+    </p>
+    <pre id="codeSym"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 7 &mdash; count positions without making them</h2>
+    <p>
+      Burnside's lemma: the number of really different positions is the average, over all symmetries, of
+      how many positions each one leaves alone. A position stays put when every cycle of squares is
+      filled by a cycle of pieces of the same length, so only the cycle lengths matter. The answers need
+      more than 32 bits, hence BigInt, and the division has to come out exact, which the self-check
+      tests.
+    </p>
+    <pre id="codeCount"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 8 &mdash; seeded positions, and what gets thrown away</h2>
+    <p>
+      Every sampled position has its own seed, so any one of them can be replayed and the work can be
+      split over several workers without changing the result. Games that finish too early are thrown
+      away and played again, and the code counts how often. That matters for the small end: only
+      <b data-n="alive1">52%</b> of the careful games ever get down to one empty square.
+    </p>
+    <pre id="codeCensus"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 9 &mdash; keep the page alive while it thinks</h2>
+    <p>
+      The solver runs in a worker built from the text of the engine's own script tag, so the page stays
+      one file. Each question carries a token. If you undo or start again while it is thinking, the
+      late answer no longer matches and is ignored.
+    </p>
+    <pre id="codeWorker"></pre>
+  </div>
+  <div class="card">
+    <h2>Self-check</h2>
+    <p class="note" style="margin:0 0 10px">
+      Running in your browser against the same engine the game is played with. The counts are done in
+      background workers, so this fills in a few seconds after the page opens.
+    </p>
+    <div id="selftest"><p style="margin:0"><b>Still running</b></p></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" style="padding-left:0;padding-right:0">
+    <p style="margin:0">
+      GameFromZero &middot; Day 85 &middot; Quarto. Every measured number on this page is recomputed in
+      your browser when it loads, with fixed seeds. The draw result in Step 11 is quoted, not computed.
+    </p>
+  </div>
+</footer>
+</div>
+
+<script id="engineSrc">
+// ===== ENGINE:BEGIN =====
+const ENGINE = (() => {
+
+  // ======================================================================
+  // Quarto: 16 pieces, 16 squares, four yes/no attributes per piece.
+  //
+  // A piece is a number 0..15 and each of its four bits is one attribute.
+  // Squares are numbered 0..15, left to right, top to bottom:
+  //
+  //      0  1  2  3
+  //      4  5  6  7        ten lines: four rows, four columns and the
+  //      8  9 10 11        two long diagonals
+  //     12 13 14 15
+  //
+  // The rules used everywhere in this file:
+  //   1. a turn is: put down the piece you were handed, then hand over the next
+  //   2. a line of four pieces that share an attribute wins for whoever
+  //      just put a piece down; it counts whether or not anybody calls it
+  //   3. sixteen pieces down and no such line is a draw
+  //   4. the 2x2-square variant is NOT used
+  // ======================================================================
+
+  // one byte per piece: the low half is the piece, the high half its opposite.
+  // AND four of these bytes together and a bit survives only if all four pieces
+  // agree on it, either all "yes" (low half) or all "no" (high half).
+  const CODE = [];
+  for (let p = 0; p < 16; p++) CODE.push(p | ((15 ^ p) << 4));
+  // SAFE[d]: the pieces, as 16 bits, that share nothing with the danger byte d
+  const SAFE = new Uint16Array(256);
+  for (let d = 0; d < 256; d++) for (let p = 0; p < 16; p++) if (!(CODE[p] & d)) SAFE[d] |= 1 << p;
+  const common = (pieces) => pieces.reduce((m, p) => m & CODE[p], 255);
+  const isWin = (four) => common(four) !== 0;
+
+  const LINES = [];
+  for (let i = 0; i < 4; i++) LINES.push([0, 1, 2, 3].map((j) => i * 4 + j));
+  for (let i = 0; i < 4; i++) LINES.push([0, 1, 2, 3].map((j) => j * 4 + i));
+  LINES.push([0, 1, 2, 3].map((j) => j * 5));
+  LINES.push([0, 1, 2, 3].map((j) => 3 + j * 3));
+  const THROUGH = [];
+  for (let s = 0; s < 16; s++) THROUGH.push(LINES.map((l, i) => (l.includes(s) ? i : -1)).filter((i) => i >= 0));
+
+  const lowest = (x) => 31 - Math.clz32(x & -x);
+  const count = (x) => {
+    x -= (x >>> 1) & 0x5555;
+    x = (x & 0x3333) + ((x >>> 2) & 0x3333);
+    x = (x + (x >>> 4)) & 0x0F0F;
+    return (x + (x >>> 8)) & 31;
+  };
+  function bits(x) {
+    const out = [];
+    for (; x; x &= x - 1) out.push(lowest(x));
+    return out;
+  }
+
+  // seeded random numbers (mulberry32): every sample on the page can be replayed
+  function dice(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const pick = (list, rnd) => list[Math.floor(rnd() * list.length)];
+
+  // ------------------------------------------------------------ one game
+  // b[s] is the piece on square s or -1. hand is the piece waiting to be put
+  // down, or -1 when `turn` still has to choose one for the other player.
+  function start(first) {
+    return { b: new Array(16).fill(-1), hand: -1, turn: first || 0 };
+  }
+  const emptyOf = (p) => p.b.reduce((m, x, s) => (x < 0 ? m | (1 << s) : m), 0);
+  const poolOf = (p) => p.b.reduce((m, x) => (x < 0 ? m : m & ~(1 << x)), 0xFFFF) & ~(p.hand < 0 ? 0 : 1 << p.hand);
+  const empties = (p) => bits(emptyOf(p)).length;
+  function winningLines(p) {
+    return LINES.filter((l) => l.every((s) => p.b[s] >= 0) && isWin(l.map((s) => p.b[s])));
+  }
+  // null while the game is running. Only the player who just put a piece down
+  // can have won, and after putting down it is still that player's turn.
+  function result(p) {
+    if (winningLines(p).length) return { winner: p.turn };
+    return empties(p) === 0 ? { winner: -1 } : null;
+  }
+  function give(p, piece) {
+    if (p.hand >= 0 || result(p) || !((poolOf(p) >> piece) & 1)) throw new Error("cannot hand over piece " + piece);
+    return { b: p.b.slice(), hand: piece, turn: 1 - p.turn };
+  }
+  function place(p, s) {
+    if (p.hand < 0 || p.b[s] !== -1) throw new Error("cannot play on square " + s);
+    const b = p.b.slice();
+    b[s] = p.hand;
+    return { b, hand: -1, turn: p.turn };
+  }
+
+  // Everything three-in-a-line is waiting for, in one byte. A piece q finishes
+  // some line exactly when CODE[q] & danger is not zero.
+  function danger(p) {
+    let d = 0;
+    for (const l of LINES) {
+      let m = 255, on = 0;
+      for (const s of l) if (p.b[s] >= 0) { m &= CODE[p.b[s]]; on++; }
+      if (on === 3) d |= m;
+    }
+    return d;
+  }
+  const safePieces = (p) => bits(poolOf(p) & SAFE[danger(p)]);
+
+  // ------------------------------------------------------- the exact solver
+  // COM[i] is the AND of the bytes on line i, CNT[i] how many pieces it holds.
+  // A value is +1 win, 0 draw, -1 loss for the player who is about to act.
+  // OPEN[i] is COM[i] while line i is one piece short and 0 otherwise, so OR-ing
+  // the ten of them gives the danger byte.
+  const COM = new Int32Array(10), CNT = new Int32Array(10), OPEN = new Int32Array(10);
+  const T0 = THROUGH.map((t) => t[0]), T1 = THROUGH.map((t) => t[1]), T2 = THROUGH.map((t) => (t.length > 2 ? t[2] : -1));
+  const ORDER = bits(0xFFFF).sort((x, y) => THROUGH[y].length - THROUGH[x].length || x - y);   // diagonals first
+  let EMPTY = 0, POOL = 0, nodes = 0, cap = Infinity, depth = 0, useTable = true;
+  const LIST = new Int32Array(16 * 16);          // moves to try, sixteen slots per level
+
+  // The table. What is still possible depends only on which squares are empty,
+  // which pieces are left, and the surviving byte of each line; WHERE a piece
+  // stands is forgotten. The whole key is stored and compared, so an entry is
+  // never confused with another one and stays valid from one search to the next.
+  const SLOTS = 1 << 18;
+  const K0 = new Int32Array(SLOTS), K1 = new Int32Array(SLOTS), K2 = new Int32Array(SLOTS), K3 = new Int32Array(SLOTS);
+  const RANGE = new Uint8Array(SLOTS);
+  const OUT_OF_NODES = { outOfNodes: true };
+
+  function load(p) {
+    EMPTY = emptyOf(p); POOL = poolOf(p); nodes = 0; depth = 0;
+    for (let i = 0; i < 10; i++) {
+      const on = LINES[i].filter((s) => p.b[s] >= 0);
+      CNT[i] = on.length;
+      COM[i] = common(on.map((s) => p.b[s]));
+      OPEN[i] = CNT[i] === 3 ? COM[i] : 0;
+    }
+  }
+  const threat = () => OPEN[0] | OPEN[1] | OPEN[2] | OPEN[3] | OPEN[4] | OPEN[5] | OPEN[6] | OPEN[7] | OPEN[8] | OPEN[9];
+  const drop = (i, code) => { COM[i] &= code; OPEN[i] = ++CNT[i] === 3 ? COM[i] : 0; };
+  const lift = (i, before) => { COM[i] = before; OPEN[i] = --CNT[i] === 3 ? before : 0; };
+  // value for the player holding `piece`, who cannot win on the spot (that was
+  // tested before the piece was handed over). Alpha-beta on three values.
+  function search(piece, alpha, beta) {
+    if (++nodes > cap) throw OUT_OF_NODES;
+    if ((EMPTY & (EMPTY - 1)) === 0) return 0;            // last piece, no line: a draw
+    const k0 = EMPTY | (POOL << 16);
+    const k1 = COM[0] | (COM[1] << 8) | (COM[2] << 16) | (COM[3] << 24);
+    const k2 = COM[4] | (COM[5] << 8) | (COM[6] << 16) | (COM[7] << 24);
+    const k3 = COM[8] | (COM[9] << 8) | (piece << 16) | (1 << 24);
+    let h = Math.imul(k0, 0x9E3779B1) ^ Math.imul(k1, 0x85EBCA6B) ^ Math.imul(k2, 0xC2B2AE35) ^ Math.imul(k3, 0x27D4EB2F);
+    h = Math.imul(h ^ (h >>> 15), 0x2C1B3C6D);
+    h = (h ^ (h >>> 13)) & (SLOTS - 1);
+    let low = -1, high = 1;
+    if (useTable && K0[h] === k0 && K1[h] === k1 && K2[h] === k2 && K3[h] === k3) {
+      low = (RANGE[h] & 3) - 1; high = (RANGE[h] >> 2) - 1;
+      if (low >= beta || low === high) return low;
+      if (high <= alpha) return high;
+      if (low > alpha) alpha = low;
+      if (high < beta) beta = high;
+    }
+    // Try the squares that leave the other player the fewest safe pieces first.
+    // A square that leaves none loses at once and is not kept at all.
+    const code = CODE[piece], from = depth * 16;
+    let kept = from, best = -1;
+    for (let i = 0; i < 16; i++) {
+      const s = ORDER[i];
+      if (!((EMPTY >> s) & 1)) continue;
+      const a = T0[s], b = T1[s], c = T2[s], ca = COM[a], cb = COM[b], cc = c < 0 ? 0 : COM[c];
+      drop(a, code); drop(b, code);
+      if (c >= 0) drop(c, code);
+      const safe = POOL & SAFE[threat()];
+      lift(a, ca); lift(b, cb);
+      if (c >= 0) lift(c, cc);
+      if (!safe) continue;
+      const entry = (count(safe) << 24) | (i << 16) | safe;
+      let k = kept++;
+      for (; k > from && LIST[k - 1] > entry; k--) LIST[k] = LIST[k - 1];
+      LIST[k] = entry;
+    }
+    for (let k = from; k < kept && best < beta; k++) {
+      const s = ORDER[(LIST[k] >> 16) & 15];
+      const a = T0[s], b = T1[s], c = T2[s], ca = COM[a], cb = COM[b], cc = c < 0 ? 0 : COM[c];
+      drop(a, code); drop(b, code);
+      if (c >= 0) drop(c, code);
+      EMPTY ^= 1 << s; depth++;
+      for (let q = LIST[k] & 0xFFFF; q && best < beta; q &= q - 1) {
+        const next = lowest(q);
+        POOL ^= 1 << next;
+        const v = -search(next, -beta, -Math.max(alpha, best));
+        POOL ^= 1 << next;
+        if (v > best) best = v;
+      }
+      EMPTY ^= 1 << s; depth--;
+      lift(a, ca); lift(b, cb);
+      if (c >= 0) lift(c, cc);
+    }
+    if (best >= beta) low = Math.max(low, best);
+    else if (best <= alpha) high = Math.min(high, best);
+    else low = high = best;
+    K0[h] = k0; K1[h] = k1; K2[h] = k2; K3[h] = k3;
+    RANGE[h] = (low + 1) | ((high + 1) << 2);
+    return best;
+  }
+
+  // the exact value of every choice in a position: every piece to hand over, or
+  // every square for the piece in hand. maxNodes stops a search that is too big
+  // and says so (complete: false) instead of guessing.
+  function solve(p, maxNodes) {
+    cap = maxNodes || Infinity;
+    let used = 0;
+    const options = [];
+    // the best the player to hand over can do from here
+    const handOver = (q, quick) => {
+      load(q);
+      const d = threat(), list = [];
+      let best = -1;
+      for (const piece of bits(POOL)) {
+        let v = -1;
+        if ((SAFE[d] >> piece) & 1) {
+          POOL ^= 1 << piece;
+          v = -search(piece, -1, quick ? -best : 1);
+          POOL ^= 1 << piece;
+        }
+        list.push({ piece, value: v, poisoned: !((SAFE[d] >> piece) & 1) });
+        if (v > best) best = v;
+        if (quick && best === 1) break;
+      }
+      used += nodes; cap -= nodes;
+      return { best, list };
+    };
+    try {
+      if (p.hand < 0) options.push(...handOver(p, false).list);
+      else for (const s of bits(emptyOf(p))) {
+        const q = place(p, s), r = result(q);
+        options.push({ square: s, value: r ? (r.winner < 0 ? 0 : 1) : handOver(q, true).best, wins: !!r && r.winner >= 0 });
+      }
+    } catch (e) {
+      if (e !== OUT_OF_NODES) throw e;
+      return { complete: false, nodes: used + nodes, value: null, options: [] };
+    }
+    return { complete: true, nodes: used, value: Math.max(...options.map((o) => o.value)), options };
+  }
+
+  // only the value, which is cheaper: stop at the first win
+  function valueToGive(p) {
+    cap = Infinity;
+    load(p);
+    const safe = bits(POOL & SAFE[threat()]);
+    let best = -1;
+    for (const piece of safe) {
+      if (best === 1) break;
+      POOL ^= 1 << piece;
+      best = Math.max(best, -search(piece, -1, -best));
+      POOL ^= 1 << piece;
+    }
+    return { value: best, safe: safe.length, nodes };
+  }
+
+  // ---------------------------------------------------------- the symmetries
+  // Nothing here is typed in from a book: both searches try every image for one
+  // element after another and drop a branch as soon as a rule breaks.
+  //
+  // Squares: every line has to land on a line, so the part of a line placed so
+  // far has to fit inside some line.
+  function boardSymmetries() {
+    const masks = LINES.map((l) => l.reduce((m, s) => m | (1 << s), 0));
+    const found = [], to = new Array(16).fill(-1);
+    const extend = (s, used) => {
+      if (s === 16) { found.push(to.slice()); return; }
+      for (let t = 0; t < 16; t++) {
+        if ((used >> t) & 1) continue;
+        to[s] = t;
+        const fits = THROUGH[s].every((i) => {
+          const part = LINES[i].reduce((m, x) => (to[x] < 0 ? m : m | (1 << to[x])), 0);
+          return masks.some((l) => (part & ~l) === 0);
+        });
+        if (fits) extend(s + 1, used | (1 << t));
+      }
+      to[s] = -1;
+    };
+    extend(0, 0);
+    return found;
+  }
+  // Pieces: four pieces that win have to land on four that win, and four that
+  // do not on four that do not. So two pieces have to land on two pieces that
+  // sit together in equally many winning fours, which is quicker to test first.
+  function pieceSymmetries() {
+    const found = [], to = [], together = [];
+    for (let a = 0; a < 16; a++) {
+      together.push(new Array(16).fill(0));
+      for (let b = 0; b < 16; b++) for (let c = 0; c < 16; c++) for (let d = 0; d < c; d++)
+        if (a !== b && a !== c && a !== d && b !== c && b !== d && isWin([a, b, c, d])) together[a][b]++;
+    }
+    const extend = (used) => {
+      const p = to.length;
+      if (p === 16) { found.push(to.slice()); return; }
+      for (let t = 0; t < 16; t++) {
+        if ((used >> t) & 1) continue;
+        let fits = to.every((x, a) => together[a][p] === together[x][t]);
+        for (let a = 0; a < p && fits; a++) for (let b = 0; b < a && fits; b++) for (let c = 0; c < b && fits; c++)
+          fits = isWin([a, b, c, p]) === isWin([to[a], to[b], to[c], t]);
+        if (!fits) continue;
+        to.push(t);
+        extend(used | (1 << t));
+        to.pop();
+      }
+    };
+    extend(0);
+    return found;
+  }
+  // how many cycles of each length a permutation has, as [0, ones, twos, ...]
+  function cycles(perm) {
+    const out = new Array(17).fill(0), seen = new Set();
+    for (let i = 0; i < perm.length; i++) {
+      let n = 0;
+      for (let j = i; !seen.has(j); j = perm[j]) { seen.add(j); n++; }
+      if (n) out[n]++;
+    }
+    return out;
+  }
+  // Positions with k pieces down and one more in hand, for every k, counted
+  // plainly and counted up to symmetry. The second number is Burnside's: the
+  // average, over all symmetries, of how many positions each one leaves alone.
+  // A position is left alone when the cycles of the squares are filled with
+  // cycles of pieces of the same length. Finished positions are included.
+  function countPositions(boards, pieces) {
+    const tally = (group) => {
+      const m = new Map();
+      for (const g of group) { const c = cycles(g), k = c.join(); m.set(k, { c, n: (m.get(k) || { n: 0 }).n + 1 }); }
+      return [...m.values()];
+    };
+    const fixed = (sq, pc) => {
+      let poly = [1n];
+      for (let len = 1; len <= 16; len++) {
+        if (len > 1 && !(sq[len] && pc[len])) continue;
+        const term = [];
+        // j square cycles filled with j different piece cycles, len ways to turn each
+        for (let j = 0, ways = 1n; j <= Math.min(sq[len], pc[len]); j++) {
+          term[j * len] = ways * (len === 1 ? BigInt(pc[1] - j) : 1n);   // the piece in hand is a fixed one
+          ways = ways * BigInt(sq[len] - j) * BigInt(pc[len] - j) * BigInt(len) / BigInt(j + 1);
+        }
+        const next = [];
+        poly.forEach((x, i) => { term.forEach((y, j) => { next[i + j] = (next[i + j] || 0n) + x * y; }); });
+        poly = next;
+      }
+      return poly;
+    };
+    const one = cycles(bits(0xFFFF)), plain = fixed(one, one), sum = new Array(16).fill(0n);
+    for (const g of tally(boards)) for (const h of tally(pieces)) {
+      const f = fixed(g.c, h.c);
+      for (let k = 0; k < 16; k++) sum[k] += BigInt(g.n * h.n) * (f[k] || 0n);
+    }
+    const order = BigInt(boards.length * pieces.length);
+    return sum.map((x, k) => ({ down: k, plain: Number(plain[k]), unique: Number(x / order), exact: x % order === 0n }));
+  }
+
+  // ------------------------------------------------ do they help down here?
+  // how many symmetries leave a position exactly as it is
+  function selfSymmetries(p, boards, pieces) {
+    let n = 0;
+    for (const g of boards) for (const h of pieces) {
+      let same = true;
+      for (let s = 0; s < 16 && same; s++) same = p.b[g[s]] === (p.b[s] < 0 ? -1 : h[p.b[s]]);
+      if (same) n++;
+    }
+    return n;
+  }
+  // The smallest of all the pictures a position has, as text: two positions are
+  // the same up to symmetry exactly when these are equal. In the smallest
+  // picture the first piece met is piece 0, so only the relabellings that turn
+  // it into 0 are tried; byLead[x] lists the ones that do that to piece x.
+  const leadLists = (pieces) => CODE.map((c, x) => pieces.filter((h) => h[x] === 0));
+  function canonical(p, boards, byLead) {
+    const best = new Array(17).fill(99), b = new Array(17);
+    b[16] = p.hand;
+    for (const g of boards) {
+      for (let s = 0; s < 16; s++) b[g[s]] = p.b[s];
+      let first = 0;
+      while (b[first] < 0 && first < 16) first++;
+      for (const h of byLead[Math.max(0, b[first])]) {
+        let i = 0, x = 0;
+        for (; i < 17; i++) { x = b[i] < 0 ? 16 : h[b[i]]; if (x !== best[i]) break; }
+        if (i < 17 && x < best[i]) for (; i < 17; i++) best[i] = b[i] < 0 ? 16 : h[b[i]];
+      }
+    }
+    return best.join();
+  }
+  // Walk everything that can happen below a position when nobody hands over a
+  // poisoned piece, and count the positions met four ways: every path, every
+  // different board, boards that differ by more than a symmetry, and boards
+  // that differ in the solver's own key.
+  function walkBelow(p, boards, pieces) {
+    const seen = new Map(), size = new Map(), byLead = leadLists(pieces);
+    const walk = (q) => {
+      const id = q.b.join();
+      if (size.has(id)) return size.get(id);
+      let n = 0;
+      for (const piece of safePieces(q)) {
+        const g = give(q, piece);
+        seen.set(id + "/" + piece, g);
+        n++;
+        if (empties(g) > 1) for (const s of bits(emptyOf(g))) n += walk(place(g, s));
+      }
+      size.set(id, n);
+      return n;
+    };
+    const paths = walk(p), sym = new Set(), keys = new Set();
+    for (const g of seen.values()) {
+      sym.add(canonical(g, boards, byLead));
+      load(g);
+      keys.add([EMPTY, POOL, g.hand].concat([...COM]).join());
+    }
+    return { paths, boards: seen.size, symmetric: sym.size, keys: keys.size };
+  }
+  // the same endgame solved with more and more switched on, in positions tried;
+  // the two walks without cutoffs are left out when it would take too long
+  function effort(p, walks) {
+    const every = (q, skip) => {
+      let n = 0;
+      for (const piece of skip ? safePieces(q) : bits(poolOf(q))) {
+        const g = give(q, piece);
+        n++;
+        for (const s of bits(emptyOf(g))) { const z = place(g, s); if (!result(z)) n += every(z, skip); }
+      }
+      return n;
+    };
+    const plain = walks ? every(p, false) : 0, wary = walks ? every(p, true) : 0;
+    const cut = () => valueToGive(p).nodes;
+    useTable = false;
+    const cutoffs = cut();
+    useTable = true; K3.fill(0);
+    return { plain, wary, cutoffs, table: cut() };
+  }
+
+  // the share of the safe pieces that are worse than the best one. Each piece
+  // only has to answer "as good as that, or not", so the window is one wide.
+  function wasted(p, best) {
+    cap = Infinity;
+    load(p);
+    const safe = bits(POOL & SAFE[threat()]);
+    let worse = 0;
+    for (const piece of safe) {
+      POOL ^= 1 << piece;
+      if (-search(piece, -best, 1 - best) < best) worse++;
+      POOL ^= 1 << piece;
+    }
+    return worse / safe.length;
+  }
+
+  // ------------------------------------------------------- playing by feel
+  // Four players that do not search. All of them take a win when they see one.
+  //   random    puts it anywhere, hands over anything
+  //   careful   puts it anywhere that leaves a safe piece, hands over a safe one
+  //   roomy     as careful, but picks the squares that leave the MOST safe pieces
+  //   tight     as careful, but picks the squares that leave the FEWEST, not zero
+  const PLAYERS = ["random", "careful", "roomy", "tight"];
+  function chooseSquare(p, how, rnd) {
+    const open = bits(emptyOf(p));
+    if (!((SAFE[danger(p)] >> p.hand) & 1)) return open.find((s) => winningLines(place(p, s)).length);
+    if (how === "random") return pick(open, rnd);
+    const pool = poolOf(p), b = p.b.slice();
+    const safe = open.map((s) => {
+      b[s] = p.hand;
+      const n = count(pool & SAFE[danger({ b })]);
+      b[s] = -1;
+      return n;
+    });
+    const some = safe.filter((n) => n > 0);
+    if (!some.length) return pick(open, rnd);
+    const want = how === "roomy" ? Math.max(...some) : how === "tight" ? Math.min(...some) : 0;
+    return pick(open.filter((s, i) => (want ? safe[i] === want : safe[i] > 0)), rnd);
+  }
+  function choosePiece(p, how, rnd) {
+    const safe = how === "random" ? [] : safePieces(p);
+    return pick(safe.length ? safe : bits(poolOf(p)), rnd);
+  }
+  // one whole game between two of them; exactFrom[i] is the number of empty
+  // squares at which player i stops feeling and starts solving (0 = never)
+  function playGame(how, exactFrom, seed, first) {
+    const rnd = dice(seed);
+    let p = start(first);
+    for (;;) {
+      const me = p.turn, sure = empties(p) <= exactFrom[me];
+      const best = () => { const r = solve(p); return pick(r.options.filter((o) => o.value === r.value), rnd); };
+      if (p.hand < 0) p = give(p, sure ? best().piece : choosePiece(p, how[me], rnd));
+      else {
+        p = place(p, sure ? best().square : chooseSquare(p, how[me], rnd));
+        const r = result(p);
+        if (r) return r.winner;
+      }
+    }
+  }
+  // games number from..to-1 of a match, the two players opening in turn
+  function match(a, b, exactA, exactB, seed, from, to) {
+    const out = { win: 0, draw: 0, loss: 0 };
+    for (let i = from; i < to; i++) {
+      const w = playGame([a, b], [exactA, exactB], seed + i, i & 1);
+      out[w < 0 ? "draw" : w === 0 ? "win" : "loss"]++;
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------ the samples
+  // A sampled position is what is left on the board when two players of the
+  // same kind have played, from a seed, down to n empty squares and nobody has
+  // won yet. Games that end earlier are thrown away and played again; `tries`
+  // counts them. The next thing to happen is that a piece is handed over.
+  function sample(n, how, seed) {
+    const rnd = dice(seed);
+    for (let tries = 1; ; tries++) {
+      let p = start(0), over = false;
+      while (!over && empties(p) > n) {
+        p = give(p, choosePiece(p, how, rnd));
+        p = place(p, chooseSquare(p, how, rnd));
+        over = !!result(p);
+      }
+      if (!over) return { p, tries };
+    }
+  }
+  // sixteen different pieces dropped on the board in a random order: how many
+  // finished lines, and how many boards have none
+  function fullBoards(seed, from, to) {
+    const out = { boards: 0, none: 0, lines: 0 };
+    for (let i = from; i < to; i++) {
+      const rnd = dice(seed + i), left = bits(0xFFFF), b = [];
+      while (left.length) b.push(left.splice(Math.floor(rnd() * left.length), 1)[0]);
+      const n = winningLines({ b }).length;
+      out.boards++; out.lines += n;
+      if (n === 0) out.none++;
+    }
+    return out;
+  }
+  const SEED = 85;
+  const seedOf = (n, i) => SEED * 1000000 + n * 10000 + i;
+  // positions number from..to-1 of the sample with n empty squares
+  function census(n, how, from, to) {
+    const out = { n, seen: 0, hander: 0, draw: 0, placer: 0, poisoned: 0, trapped: 0, tries: 0, nodes: 0, safe: 0, held: 0, slack: 0 };
+    for (let i = from; i < to; i++) {
+      const { p, tries } = sample(n, how, seedOf(n, i));
+      const v = valueToGive(p);
+      out.seen++; out.tries += tries; out.nodes += v.nodes; out.safe += v.safe;
+      out[v.value > 0 ? "hander" : v.value < 0 ? "placer" : "draw"]++;
+      if (v.safe === 0) out.poisoned++;
+      else if (v.value < 0) out.trapped++;           // safe pieces left, and all of them lose later
+      if (v.value >= 0 && n <= 7) { out.held++; out.slack += wasted(p, v.value); }
+    }
+    return out;
+  }
+
+  return {
+    CODE, SAFE, LINES, THROUGH, ORDER, PLAYERS, SEED, common, isWin, bits, dice, pick,
+    start, emptyOf, poolOf, empties, winningLines, result, give, place, danger, safePieces,
+    solve, valueToGive, boardSymmetries, pieceSymmetries, cycles, countPositions,
+    selfSymmetries, leadLists, canonical, walkBelow, effort,
+    chooseSquare, choosePiece, playGame, match, sample, seedOf, census, fullBoards
+  };
+})();
+// ===== ENGINE:END =====
+</script>
+<script>
+// everything below draws and measures; the rules and the solver are above
+const el = (id) => document.getElementById(id);
+const fmt = (n) => Number(n).toLocaleString("en-US");
+const pct = (x, d = 1) => (100 * x).toFixed(d) + "%";
+const ATTR = [["short", "tall"], ["light", "dark"], ["round", "square"], ["solid", "hollow"]];
+const wordsOf = (p) => ATTR.map((a, i) => a[(p >> i) & 1]);
+const nameOf = (p) => wordsOf(p).join(" ");
+// a danger byte in words: low half = "yes" bits, high half = "no" bits
+const byteWords = (d) => ATTR.map((a, i) => ((d >> i) & 1 ? a[1] : "") + ((d >> (i + 4)) & 1 ? (((d >> i) & 1) ? "+" : "") + a[0] : "")).filter(Boolean);
+const squareName = (s) => "abcd"[s & 3] + (4 - (s >> 2));
+const bin = (x, w) => x.toString(2).padStart(w, "0");
+const NODE_CAP = 6000000;
+
+function showTab(t) {
+  for (const [id, tab] of [["look", "tabLook"], ["und", "tabUnd"], ["build", "tabBuild"]]) {
+    el(id).classList.toggle("hidden", id !== t);
+    el(tab).classList.toggle("tab-active", id === t);
+  }
+  window.scrollTo(0, 0);
+}
+function table(id, head, rows) {
+  el(id).innerHTML = "<tr>" + head.map((h) => "<th>" + h + "</th>").join("") + "</tr>" +
+    rows.map((r) => "<tr" + (r.cls ? ' class="' + r.cls + '"' : "") + ">" +
+      r.cells.map((c) => "<td>" + c + "</td>").join("") + "</tr>").join("");
+}
+
+// ---------------------------------------------------------------- drawing
+// one piece standing on (0, 0): height, colour, shape and hole are the four bits
+function pieceArt(p) {
+  const tall = p & 1, dark = p & 2, square = p & 4, hollow = p & 8;
+  const h = tall ? 44 : 22, y = -h;
+  const [top, left, right, ink] = dark ? ["#a56a3a", "#7a4722", "#5b3216", "#2b160b"] : ["#fff0d0", "#f0cb8c", "#dba95f", "#7a4d1c"];
+  const line = ' stroke="' + ink + '" stroke-width="1.6" stroke-linejoin="round"';
+  if (square) return '<path d="M-19 ' + y + " L0 " + (y + 9.5) + " L0 9.5 L-19 0 Z\" fill=\"" + left + '"' + line + "/>" +
+    '<path d="M19 ' + y + " L0 " + (y + 9.5) + " L0 9.5 L19 0 Z\" fill=\"" + right + '"' + line + "/>" +
+    '<path d="M0 ' + (y - 9.5) + " L19 " + y + " L0 " + (y + 9.5) + " L-19 " + y + ' Z" fill="' + top + '"' + line + "/>" +
+    (hollow ? '<path d="M0 ' + (y - 5) + " L10 " + y + " L0 " + (y + 5) + " L-10 " + y + ' Z" fill="' + ink + '"/>' : "");
+  return '<path d="M-17 ' + y + " L-17 0 A17 8.5 0 0 0 17 0 L17 " + y + ' Z" fill="' + left + '"' + line + "/>" +
+    '<path d="M5 ' + (y + 8) + " L5 8.2 A17 8.5 0 0 0 17 0 L17 " + y + ' Z" fill="' + right + '"/>' +
+    '<ellipse cy="' + y + '" rx="17" ry="8.5" fill="' + top + '"' + line + "/>" +
+    (hollow ? '<ellipse cy="' + y + '" rx="9" ry="4.4" fill="' + ink + '"/>' : "");
+}
+const VALUE = { "1": ["wins", "#166534"], "0": ["draw", "#475569"], "-1": ["loses", "#b91c1c"] };
+const tag = (x, y, text, fill, w) => '<g pointer-events="none"><rect x="' + (x - w / 2) + '" y="' + (y - 9) + '" width="' + w +
+  '" height="18" rx="9" fill="' + fill + '"/><text x="' + x + '" y="' + (y + 4.2) + '" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">' + text + "</text></g>";
+
+function boardSvg(p, o) {
+  const C = 100, at = (s) => [16 + (s & 3) * C, 16 + (s >> 2) * C];
+  let g = '<svg viewBox="0 0 432 432" role="group" aria-label="Quarto board"><rect width="432" height="432" rx="12" fill="#134e4a"/>';
+  for (let s = 0; s < 16; s++) {
+    const [x, y] = at(s), won = o.line && o.line.some((l) => l.includes(s));
+    g += '<rect x="' + (x + 3) + '" y="' + (y + 3) + '" width="94" height="94" rx="10" fill="' + (won ? "#fde68a" : s === o.last ? "#ccfbf1" : "#e2e8f0") + '"/>' +
+      '<circle cx="' + (x + 50) + '" cy="' + (y + 56) + '" r="33" fill="none" stroke="#94a3b8" stroke-width="1.5"/>' +
+      '<text x="' + (x + 9) + '" y="' + (y + 17) + '" font-size="11" fill="#64748b">' + squareName(s) + "</text>";
+  }
+  for (let s = 0; s < 16; s++) {
+    const [x, y] = at(s);
+    if (p.b[s] >= 0) g += '<g transform="translate(' + (x + 50) + " " + (y + 70) + ')" pointer-events="none">' + pieceArt(p.b[s]) + "</g>";
+    else {
+      const w = o.needs ? byteWords(o.needs[s]) : [];
+      w.forEach((t, i) => { g += '<text x="' + (x + 50) + '" y="' + (y + 60 - 7 * (w.length - 1) + 14 * i) + '" font-size="12" font-weight="700" fill="#b91c1c" text-anchor="middle" pointer-events="none">' + t + "</text>"; });
+      if (o.values && o.values[s] !== undefined) g += tag(x + 50, y + 84, VALUE[o.values[s]][0], VALUE[o.values[s]][1], 48);
+    }
+    if (o.hits && p.b[s] < 0) g += '<rect class="hit" data-s="' + s + '" x="' + (x + 3) + '" y="' + (y + 3) + '" width="94" height="94" rx="10" tabindex="0" role="button" aria-label="put it on ' + squareName(s) + '"/>';
+  }
+  return g + "</svg>";
+}
+
+// --------------------------------------------------------------- the worker
+// The solver runs in a background worker so that the page never freezes. If
+// workers are not available it runs here, one call at a time.
+const workerUrl = () => URL.createObjectURL(new Blob([el("engineSrc").textContent, "\n", String(runJob),
+  "\nonmessage = (e) => { const [id, kind, a, b] = e.data; postMessage([id, kind === 'solve' ? ENGINE.solve(a, b) : runJob(a)]); };"], { type: "text/javascript" }));
+let BRAIN = null;
+const waiting = new Map();
+let asked = 0;
+try {
+  BRAIN = new Worker(workerUrl());
+  BRAIN.onmessage = (e) => { const f = waiting.get(e.data[0]); waiting.delete(e.data[0]); if (f) f(e.data[1]); };
+  BRAIN.onerror = (e) => {
+    e.preventDefault(); BRAIN = null;
+    for (const [id, f] of waiting) { waiting.delete(id); f(null); }
+  };
+} catch { BRAIN = null; }
+function askSolver(p) {
+  const here = () => ENGINE.solve(p, NODE_CAP / 10);
+  return new Promise((done) => {
+    if (!BRAIN) { setTimeout(() => done(here()), 0); return; }
+    const id = ++asked;
+    waiting.set(id, (r) => done(r || here()));
+    BRAIN.postMessage([id, "solve", p, NODE_CAP]);
+  });
+}
+
+// --------------------------------------------------------------- the game
+const G = { p: null, hist: [], last: -1, answer: null, thinking: false, token: 0, timer: 0, slips: 0, note: "", seed: 85, rnd: ENGINE.dice(85), jump: 0 };
+const YOU = 0;
+const mode = () => el("side").value;
+const human = () => (mode() === "both" ? true : mode() === "watch" ? false : G.p.turn === YOU);
+const exactFrom = () => parseInt(el("exact").value, 10);
+const inRange = () => ENGINE.empties(G.p) <= exactFrom();
+const who = (t) => (mode() === "both" || mode() === "watch" ? "Player " + (t + 1) : t === YOU ? "You" : "The engine");
+
+function reset(p, note) {
+  clearTimeout(G.timer);
+  Object.assign(G, { p, hist: [], last: -1, answer: null, thinking: false, slips: 0, note: note || "", rnd: ENGINE.dice(G.seed++) });
+  settle();
+}
+const newGame = () => reset(ENGINE.start(mode() === "second" ? 1 : 0));
+function jumpIn() {
+  const i = G.jump++, s = ENGINE.sample(8, "careful", ENGINE.seedOf(8, i));
+  const p = s.p;
+  p.turn = i & 1 ? 1 - YOU : YOU;
+  reset(p, "Position " + (i + 1) + " of the sample: 8 squares left. ");
+}
+// after every change: draw, ask the solver if it is its turn to know, move on
+function settle() {
+  clearTimeout(G.timer);
+  const token = ++G.token;
+  G.answer = null;
+  G.thinking = !ENGINE.result(G.p) && inRange();
+  render();
+  if (ENGINE.result(G.p)) return;
+  if (G.thinking) askSolver(G.p).then((r) => {
+    if (token !== G.token) return;
+    G.thinking = false; G.answer = r;
+    render();
+    if (!human()) G.timer = setTimeout(engineActs, 450);
+  });
+  else if (!human()) G.timer = setTimeout(engineActs, 450);
+}
+function engineActs() {
+  const p = G.p, a = G.answer, how = el("feel").value;
+  if (a && a.complete) {
+    const best = a.options.filter((o) => o.value === a.value);
+    const good = best.filter((o) => o.wins).length ? best.filter((o) => o.wins) : best.filter((o) => !o.poisoned).length ? best.filter((o) => !o.poisoned) : best;
+    const o = ENGINE.pick(good, G.rnd);
+    act(p.hand < 0 ? o.piece : o.square);
+  } else act(p.hand < 0 ? ENGINE.choosePiece(p, how, G.rnd) : ENGINE.chooseSquare(p, how, G.rnd));
+}
+function act(x) {
+  const p = G.p, a = G.answer, giving = p.hand < 0;
+  G.hist.push({ p, last: G.last, slips: G.slips, note: G.note });
+  if (human() && a && a.complete) {
+    const o = a.options.find((y) => (giving ? y.piece : y.square) === x);
+    const slip = o.value < a.value;
+    if (slip) G.slips++;
+    G.note = slip ? '<b class="warn">That gave away a ' + (a.value > 0 ? "win" : "draw") + ".</b> " : "";
+  } else if (human()) G.note = "";
+  G.p = giving ? ENGINE.give(p, x) : ENGINE.place(p, x);
+  if (!giving) G.last = x;
+  settle();
+}
+
+function render() {
+  const p = G.p, end = ENGINE.result(p), n = ENGINE.empties(p), mine = human() && !end;
+  const d = ENGINE.danger(p), a = G.answer, sure = a && a.complete, giving = p.hand < 0;
+  const poison = el("ovPoison").checked, exact = el("ovExact").checked && sure && !end;
+  const active = document.activeElement, focus = active && active.dataset ? [active.dataset.s, active.dataset.q] : [];
+
+  // what each empty square is waiting for
+  const needs = new Array(16).fill(0);
+  for (const l of ENGINE.LINES) {
+    const on = l.filter((s) => p.b[s] >= 0);
+    if (on.length === 3) needs[l.find((s) => p.b[s] < 0)] |= ENGINE.common(on.map((s) => p.b[s]));
+  }
+  const values = {};
+  if (exact && !giving) a.options.forEach((o) => { values[o.square] = o.value; });
+  el("boardWrap").innerHTML = boardSvg(p, { line: end ? ENGINE.winningLines(p) : null, last: G.last,
+    needs: poison && !end ? needs : null, values, hits: mine && !giving });
+
+  // the pieces
+  const pool = ENGINE.poolOf(p), byPiece = {};
+  if (exact && giving) a.options.forEach((o) => { byPiece[o.piece] = o.value; });
+  let tray = "";
+  for (let q = 0; q < 16; q++) {
+    const inPool = (pool >> q) & 1, bad = inPool && !((ENGINE.SAFE[d] >> q) & 1);
+    const label = !inPool ? "" : byPiece[q] !== undefined ? VALUE[byPiece[q]][0] : poison && bad ? "poison" : "";
+    const fill = byPiece[q] !== undefined ? VALUE[byPiece[q]][1] : "#b91c1c";
+    tray += '<button type="button" class="pc' + (inPool ? "" : " gone") + '" data-q="' + q + '"' + (inPool && mine && giving ? "" : " disabled") +
+      ' aria-label="' + nameOf(q) + (bad ? ", would finish a line" : "") + '"><svg viewBox="-24 -58 48 72">' + (inPool ? pieceArt(q) : "") + "</svg>" +
+      '<span style="background:' + (label ? fill : "transparent") + '">' + (label || "&nbsp;") + "</span></button>";
+  }
+  el("tray").innerHTML = tray;
+  for (const [k, v] of [["s", focus[0]], ["q", focus[1]]]) if (v !== undefined) {
+    const again = document.querySelector("#look [data-" + k + '="' + v + '"]');
+    if (again) again.focus();
+  }
+  el("hand").innerHTML = p.hand < 0 ? '<span class="note" style="margin:0">nothing in hand</span>'
+    : '<svg viewBox="-24 -58 48 72" aria-hidden="true">' + pieceArt(p.hand) + "</svg><span><b>" + nameOf(p.hand) + "</b><br>in " +
+      (who(p.turn) === "You" ? "your" : who(p.turn).toLowerCase() + "'s") + " hand</span>";
+
+  const safe = ENGINE.safePieces(p).length, left = ENGINE.bits(pool).length;
+  const win = !giving && (ENGINE.CODE[p.hand] & d) !== 0;
+  el("status").innerHTML = G.note + (end ? (end.winner < 0 ? "<b>Draw.</b> All sixteen pieces are down and no line agrees on anything."
+      : "<b>" + who(end.winner) + (who(end.winner) === "You" ? " win" : " wins") + ".</b> The line shares: " +
+        ENGINE.winningLines(p).map((l) => byteWords(ENGINE.common(l.map((s) => p.b[s]))).join(", ")).join("; ") + ".")
+    : !mine ? who(p.turn) + (giving ? " is choosing a piece" : " is choosing a square") + "&hellip;"
+    : giving ? who(p.turn) + (who(p.turn) === "You" ? " choose" : " chooses") + " a piece for the other player. Tap one of the pieces."
+    : (win ? "<b>This piece finishes a line.</b> " : "") + "Tap an empty square to put the piece down.");
+
+  const exactNow = !end && inRange();
+  el("kMode").textContent = end ? "Game over" : exactNow ? (sure ? "Exact" : a ? "By feel" : "Solving\u2026") : "By feel";
+  el("kModeNote").textContent = end ? n + (n === 1 ? " square was empty" : " squares were empty") : n + (n === 1 ? " square empty. " : " squares empty. ") + (exactFrom() === 0 ? "The solver is switched off." :
+    exactNow ? (sure ? fmt(a.nodes) + " positions searched, nothing guessed." : a ? "The search passed its limit of " + fmt(NODE_CAP) + " positions and gave up." : "") :
+    "The solver takes over at " + exactFrom() + ".");
+  const mover = who(p.turn), v = sure ? a.value : null;
+  el("kWho").textContent = end ? (end.winner < 0 ? "Draw" : who(end.winner) + (who(end.winner) === "You" ? " won" : " won")) :
+    v === null ? "Not known yet" : v === 0 ? "Draw" : who(v > 0 ? p.turn : 1 - p.turn) + (who(v > 0 ? p.turn : 1 - p.turn) === "You" ? " win" : " wins");
+  el("kWhoNote").textContent = end ? "" : v === null ? "too many squares left to search to the end" : mover + (mover === "You" ? " are" : " is") + " to " + (giving ? "hand over" : "place");
+  el("kSafe").textContent = end ? "\u2014" : safe + " of " + left;
+  el("kSafeNote").textContent = end ? "" : safe === 0 && left ? "every piece left finishes a line" : byteWords(d).length ? "lines are waiting for: " + byteWords(d).join(", ") : "no line is one short yet";
+  el("kSlip").textContent = G.slips;
+  el("kSlipNote").textContent = mode() === "watch" ? "counted when you play" : "wins or draws, once the solver is on";
+
+  const state = (l) => {
+    const on = l.filter((s) => p.b[s] >= 0), m = ENGINE.common(on.map((s) => p.b[s]));
+    return { on: on.length, yes: m & 15, no: m >> 4, m };
+  };
+  const names = ["row 4", "row 3", "row 2", "row 1", "column a", "column b", "column c", "column d", "diagonal a4", "diagonal d4"];
+  table("tLines", ["line", "pieces", "AND", "AND of opposites", "they share"], ENGINE.LINES.map((l, i) => {
+    const s = state(l);
+    return { cls: s.on === 3 && s.m ? "here" : s.on === 4 && s.m ? "won" : "", cells: [names[i], s.on, s.on ? "<code>" + bin(s.yes, 4) + "</code>" : "&mdash;",
+      s.on ? "<code>" + bin(s.no, 4) + "</code>" : "&mdash;", !s.on ? "" : s.m ? byteWords(s.m).join(", ") : '<span style="color:#94a3b8">nothing, dead</span>'] };
+  }));
+}
+el("boardWrap").addEventListener("click", (e) => {
+  const hit = e.target.closest("[data-s]");
+  if (hit && human() && G.p.hand >= 0) act(parseInt(hit.dataset.s, 10));
+});
+el("boardWrap").addEventListener("keydown", (e) => {
+  const hit = e.target.closest("[data-s]");
+  if (hit && (e.key === "Enter" || e.key === " ") && human() && G.p.hand >= 0) { e.preventDefault(); act(parseInt(hit.dataset.s, 10)); }
+});
+el("tray").addEventListener("click", (e) => {
+  const hit = e.target.closest("[data-q]");
+  if (hit && !hit.disabled && human() && G.p.hand < 0 && !ENGINE.result(G.p)) act(parseInt(hit.dataset.q, 10));
+});
+el("btnNew").addEventListener("click", newGame);
+el("btnJump").addEventListener("click", jumpIn);
+el("btnUndo").addEventListener("click", () => {
+  let h = G.hist.pop();
+  if (!h) return;
+  // step back past the engine's own moves, so that it is your turn again
+  if (mode() === "first" || mode() === "second") while (h.p.turn !== YOU && G.hist.length) h = G.hist.pop();
+  Object.assign(G, h);
+  settle();
+});
+el("side").addEventListener("change", newGame);
+el("exact").addEventListener("change", settle);
+for (const id of ["ovPoison", "ovExact"]) el(id).addEventListener("change", render);
+newGame();
+
+// ------------------------------------------------- the counts, in workers
+// A job is a small piece of work and gives back an object of numbers; the
+// pieces of one job name are added together. runJob only touches ENGINE.
+function runJob(job) {
+  const E = ENGINE, [kind, n, how, from, to] = job;
+  const sym = () => (runJob.kept = runJob.kept || [E.boardSymmetries(), E.pieceSymmetries()]);
+  const add = (list) => list.reduce((a, o) => { for (const k in o) a[k] = (a[k] || 0) + o[k]; return a; }, {});
+  const each = (f) => { const out = []; for (let i = from; i < to; i++) out.push(f(E.sample(n, how, E.seedOf(n, i)).p)); return add(out); };
+  if (kind === "census") return E.census(n, how, from, to);
+  if (kind === "match") return E.match(how[0], how[1], n, 0, 850000, from, to);
+  if (kind === "full") return E.fullBoards(850000, from, to);
+  if (kind === "walk") return each((p) => E.walkBelow(p, ...sym()));
+  if (kind === "effort") return each((p) => E.effort(p, n < 6));
+  if (kind === "self") return each((p) => { const k = E.selfSymmetries(p, ...sym()); return { seen: 1, alone: k === 1 ? 1 : 0, sum: k }; });
+  // "counts": the symmetries themselves, the positions, and all sets of four
+  const [B, P] = sym();
+  let fours = 0, wins = 0;
+  for (let a = 0; a < 16; a++) for (let b = 0; b < a; b++) for (let c = 0; c < b; c++) for (let d = 0; d < c; d++) {
+    fours++;
+    if (E.isWin([a, b, c, d])) wins++;
+  }
+  // the ones that a sheet of paper has: turn it, flip it
+  const paper = B.filter((g) => {
+    const near = (s, t) => Math.abs((s & 3) - (t & 3)) + Math.abs((s >> 2) - (t >> 2)) === 1;
+    for (let s = 0; s < 16; s++) for (let t = 0; t < 16; t++) if (near(s, t) !== near(g[s], g[t])) return false;
+    return true;
+  }).length;
+  const turned = B.find((g) => g.join() === "0,2,1,3,8,10,9,11,4,6,5,7,12,14,13,15");
+  return { boards: B.length, pieces: P.length, paper, odd: turned ? 1 : 0, levels: E.countPositions(B, P), fours, wins };
+}
+const JOBS = [];
+function plan(name, kind, n, how, total, step) {
+  for (let i = 0; i < total; i += step) JOBS.push([name, [kind, n, how, i, Math.min(total, i + step)]]);
+}
+const SIZE = { 1: 1000, 2: 1000, 3: 1000, 4: 1000, 5: 1000, 6: 1000, 7: 1000, 8: 1000, 9: 200 };
+plan("counts", "counts", 0, "", 1, 1);
+plan("c9", "census", 9, "careful", SIZE[9], 10);
+plan("c8", "census", 8, "careful", SIZE[8], 100);
+for (const how of ["roomy", "tight", "random"]) plan(how + "8", "census", 8, how, 300, 50);
+for (const [name, a, x, total] of [["mR0", "roomy", 0, 2000], ["mT0", "tight", 0, 2000], ["mC0", "careful", 0, 2000],
+  ["mR7", "roomy", 7, 600], ["mT7", "tight", 7, 600], ["mC7", "careful", 7, 600]]) plan(name, "match", x, [a, "careful"], total, x ? 100 : 500);
+for (const n of [7, 6, 5, 4, 3, 2, 1]) plan("c" + n, "census", n, "careful", SIZE[n], 250);
+plan("w6", "walk", 6, "careful", 10, 1); plan("w5", "walk", 5, "careful", 20, 10); plan("w4", "walk", 4, "careful", 20, 20);
+plan("e5", "effort", 5, "careful", 20, 5); plan("e9", "effort", 9, "careful", 20, 5);
+plan("full", "full", 0, "", 20000, 5000);
+for (const n of [12, 10, 8, 7]) plan("s" + n, "self", n, "careful", 200, 100);
+
+function measure() {
+  const out = {};
+  let left = JOBS.length;
+  const keep = (name, r) => {
+    if (name === "counts") out[name] = r;
+    else { const a = (out[name] = out[name] || {}); for (const k in r) a[k] = k === "n" ? r[k] : (a[k] || 0) + r[k]; }
+    left--;
+    el("progress").textContent = left ? "Counting in the background: " + (JOBS.length - left) + " of " + JOBS.length + " batches done." : "";
+  };
+  const here = (todo) => new Promise((done) => {
+    const next = () => {
+      if (!todo.length) { done(out); return; }
+      const j = todo.shift();
+      keep(j[0], runJob(j[1]));
+      setTimeout(next, 0);
+    };
+    setTimeout(next, 0);
+  });
+  if (typeof Worker === "undefined") return here(JOBS.slice());
+  return new Promise((done) => {
+    const todo = JOBS.slice(), pool = [], open = new Map();
+    let over = false;
+    const fail = () => {                      // a worker died: do what is left on this thread
+      if (over) return;
+      over = true; pool.forEach((w) => w.terminate());
+      here([...open.values()].concat(todo)).then(done);
+    };
+    try {
+      const url = workerUrl(), n = Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 2) - 1));
+      const send = (w) => { const j = todo.shift(); if (j) { open.set(w, j); w.postMessage([0, "job", j[1]]); } };
+      for (let i = 0; i < n; i++) {
+        const w = new Worker(url);
+        pool.push(w);
+        w.onmessage = (e) => {
+          if (over) return;
+          keep(open.get(w)[0], e.data[1]);
+          open.delete(w);
+          if (!left) { over = true; pool.forEach((x) => x.terminate()); URL.revokeObjectURL(url); done(out); } else send(w);
+        };
+        w.onerror = (e) => { e.preventDefault(); fail(); };
+        send(w);
+      }
+    } catch { fail(); }
+  });
+}
+const startedAt = performance.now();
+measure().then((m) => { fill(m, performance.now() - startedAt); check(m); });
+
+// ------------------------------------------------------- filling the page in
+// every number written in the prose carries a data-n name; this is the live
+// value of each, and the self-check compares the two
+const TREE = (() => { let f = 1n; for (let i = 2n; i <= 16n; i++) f *= i; return f * f; })();
+const sci = (big) => { const s = String(big); return (Number(s.slice(0, 4)) / 1000).toFixed(1) + " \u00d7 10^" + (s.length - 1); };
+function facts(m) {
+  const c = m.counts, L = c.levels, c8 = m.c8, share = (o, k) => pct(o[k] / o.seen, 0);
+  const lvl = (k) => L[k], games = (o) => o.win + o.draw + o.loss;
+  return {
+    pos8: fmt(c8.seen), pos9: fmt(m.c9.seen), alive1: pct(m.c1.seen / m.c1.tries, 0), place8: share(c8, "placer"), hand8: share(c8, "hander"),
+    poison8: pct(c8.poisoned / c8.seen), trap8: pct(c8.trapped / c8.seen),
+    hidden8: pct(c8.trapped / c8.placer, 0), dec8: share({ x: c8.seen - c8.draw, seen: c8.seen }, "x"),
+    fours: fmt(c.fours), wins: fmt(c.wins), agree: pct(c.wins / c.fours), full: fmt(m.full.boards), none: pct(m.full.none / m.full.boards), perBoard: (m.full.lines / m.full.boards).toFixed(2),
+    boards: String(c.boards), paper: String(c.paper), pieces: String(c.pieces), group: fmt(c.boards * c.pieces),
+    u4: fmt(lvl(4).unique), r4: fmt(lvl(4).plain),
+    wBoards: fmt(m.w4.boards + m.w5.boards + m.w6.boards), wSym: fmt(m.w4.symmetric + m.w5.symmetric + m.w6.symmetric),
+    wKeys: pct(1 - m.w6.keys / m.w6.boards, 0), alone8: pct(m.s8.alone / m.s8.seen, 0),
+    plain5: fmt(Math.round(m.e5.plain / 20)), wary5: fmt(Math.round(m.e5.wary / 20)), cut5: fmt(Math.round(m.e5.cutoffs / 20)), table9: pct(1 - m.e9.table / m.e9.cutoffs, 0),
+    room8: share({ x: 300 - m.roomy8.draw, seen: 300 }, "x"), tight8: share({ x: 300 - m.tight8.draw, seen: 300 }, "x"),
+    mR0w: pct(m.mR0.win / games(m.mR0), 0), mR0l: pct(m.mR0.loss / games(m.mR0), 0), mT0w: pct(m.mT0.win / games(m.mT0), 0), mT0l: pct(m.mT0.loss / games(m.mT0), 0),
+    mR7w: pct(m.mR7.win / games(m.mR7), 0), mR7l: pct(m.mR7.loss / games(m.mR7), 0), mT7w: pct(m.mT7.win / games(m.mT7), 0), mT7l: pct(m.mT7.loss / games(m.mT7), 0),
+    tree: sci(TREE)
+  };
+}
+
+function fill(m, ms) {
+  const c = m.counts, L = c.levels, group = c.boards * c.pieces;
+  const sizes = [9, 8, 7, 6, 5, 4, 3, 2, 1];
+  const se = (n) => pct(Math.sqrt(0.25 / n), 1);
+
+  // the stacked bars
+  el("bars").innerHTML = sizes.map((n) => {
+    const o = m["c" + n], part = (k, colour, ink, name) => {
+      const x = o[k] / o.seen;
+      return x === 0 ? "" : '<span style="flex:' + x + " 1 0;background:" + colour + ";color:" + ink + '" title="' + name + ": " + o[k] + " of " + o.seen + '">' + (x >= 0.055 ? pct(x, 0) : "") + "</span>";
+    };
+    return "<div><span>" + n + (n === 1 ? " square" : " squares") + '</span><span class="b">' + part("placer", "var(--placer)", "#fff", "the player who gets the piece wins") +
+      part("draw", "var(--draw)", "#0f172a", "draw") + part("hander", "var(--hander)", "#fff", "the player handing it over wins") + "</span></div>";
+  }).join("");
+  el("barsNote").textContent = "The label is the number of empty squares at the moment the piece is handed over. With one square left the player handing over cannot win any more, " +
+    "because somebody else puts down the last piece. The same numbers are in the table of Step 9.";
+  el("progress").textContent = "All counts on this page took " + (ms / 1000).toFixed(1) + " s in the background on this device.";
+
+  table("tTurn", ["half of the turn", "who decides", "what is chosen", "how it can end the game"], [
+    { cells: ["put down", "the player holding the piece", "one of the empty squares", "a finished line wins at once"] },
+    { cls: "here", cells: ["hand over", "the same player", "one of the pieces left", "cannot win, can only lose or wait"] }
+  ]);
+
+  {
+    const show = [[1, 3, 9, 15], [2, 4, 8, 10], [0, 5, 6, 9], [5, 7, 13, 15]];
+    table("tBytes", ["four pieces", "bits", "AND", "AND of opposites", "the line"], show.map((four) => {
+      const d = ENGINE.common(four);
+      return { cls: d ? "here" : "", cells: [four.map(nameOf).join("<br>"), four.map((p) => "<code>" + bin(p, 4) + "</code>").join("<br>"), "<code>" + bin(d & 15, 4) + "</code>",
+        "<code>" + bin(d >> 4, 4) + "</code>", d ? "wins: all " + byteWords(d).join(" and ") : "shares nothing"] };
+    }));
+  }
+
+  {
+    const by = [0, 0, 0, 0, 0];
+    for (let a = 0; a < 16; a++) for (let b = 0; b < a; b++) for (let x = 0; x < b; x++) for (let y = 0; y < x; y++)
+      by[ENGINE.bits(ENGINE.common([a, b, x, y])).length]++;
+    table("tAgree", ["attributes that all four share", "sets of four", "share"], by.map((n, i) => ({ cls: i === 0 ? "" : "here", cells: [i, fmt(n), pct(n / c.fours)] })).slice(0, 4));
+  }
+
+  {
+    const T = 1, D = 2, S = 4, low = (x) => x << 4;
+    table("tPoison", ["lines are waiting for", "danger byte", "poisoned pieces out of 16", "still safe"],
+      [0, T, T | D, T | D | S, T | D | S | 8, T | low(T)].map((d, i) => ({ cls: i === 5 ? "here" : "", cells: [byteWords(d).join(", ").replace("+", " and ") || "nothing",
+        "<code>" + bin(d >> 4, 4) + " " + bin(d & 15, 4) + "</code>", 16 - ENGINE.bits(ENGINE.SAFE[d]).length, ENGINE.bits(ENGINE.SAFE[d]).map(nameOf).slice(0, 2).join("; ") + (ENGINE.bits(ENGINE.SAFE[d]).length > 2 ? "; ..." : "") || "none"] })));
+  }
+
+  const big = (n) => (n < 1e13 ? fmt(n) : fmt(Math.round(n / 1e12)) + " trillion");
+  table("tLevels", ["pieces down", "positions with one more in hand", "after merging symmetric ones", "times smaller"], [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15].map((k) => ({
+    cls: k === 4 ? "here" : "", cells: [k, big(L[k].plain), big(L[k].unique), (L[k].plain / L[k].unique).toLocaleString("en-US", { maximumFractionDigits: 0 })] })));
+  el("levelsNote").textContent = "Finished positions are included in both counts, as they are in the published table. The last two columns belong to Step 6.";
+
+  table("tSym", ["symmetries of", "found by the search", "what they are"], [
+    { cells: ["the board, as a sheet of paper", c.paper, "quarter turns and flips"] },
+    { cls: "here", cells: ["the ten lines", c.boards, "the same, plus " + (c.boards - c.paper) + " that tear neighbours apart"] },
+    { cells: ["the pieces", c.pieces, "24 orders of the attributes times 16 ways to flip them"] },
+    { cls: "here", cells: ["both together", fmt(group), c.boards + " times " + c.pieces] }
+  ]);
+
+  const e5 = m.e5, e9 = m.e9, avg = (x) => fmt(Math.round(x / 20));
+  table("tEffort", ["switched on so far", "5 empty squares", "9 empty squares"], [
+    { cells: ["stop at finished lines, try everything else", avg(e5.plain), "not run, far too many"] },
+    { cells: ["+ never hand over a poisoned piece", avg(e5.wary), "not run, far too many"] },
+    { cells: ["+ alpha-beta, squares that leave few safe pieces first", avg(e5.cutoffs), avg(e9.cutoffs)] },
+    { cls: "here", cells: ["+ table of solved positions", avg(e5.table), avg(e9.table)] }
+  ]);
+  el("effortNote").textContent = "Average number of positions (piece in hand, square still open) tried per endgame, over the first 20 sampled endgames of each size. " +
+    "The page never builds the plain walk for nine squares: 9! \u00d7 8! is about 14.6 billion ways to play.";
+
+  table("tWalk", ["empty squares", "endgames", "ways to play", "different positions", "after merging symmetric ones", "after merging by the solver's key"], [4, 5, 6].map((n) => {
+    const w = m["w" + n];
+    return { cells: [n, n === 6 ? 10 : 20, fmt(w.paths), fmt(w.boards), fmt(w.symmetric), fmt(w.keys)] };
+  }).concat([{ cls: "here", cells: ["all", 50, fmt(m.w4.paths + m.w5.paths + m.w6.paths), fmt(m.w4.boards + m.w5.boards + m.w6.boards),
+    fmt(m.w4.symmetric + m.w5.symmetric + m.w6.symmetric), fmt(m.w4.keys + m.w5.keys + m.w6.keys)] }]));
+
+  table("tCensus", ["empty squares", "sampled", "receiver wins", "draw", "hander wins", "every piece poisoned", "safe piece left, still lost", "safe pieces on average", "games that get this far"],
+    sizes.map((n) => {
+      const o = m["c" + n], s = (k) => pct(o[k] / o.seen);
+      return { cls: n === 8 ? "here" : "", cells: [n, fmt(o.seen), s("placer"), s("draw"), s("hander"), s("poisoned"), s("trapped"), (o.safe / o.seen).toFixed(1), pct(o.seen / o.tries, 0)] };
+    }));
+  el("censusNote").innerHTML = "One standard error is at most " + se(1000) + " for " + fmt(1000) + " positions and " + se(200) + " for 200, so differences of a point or two between rows mean nothing. " +
+    "Among the positions at seven squares that are not lost, picking any safe piece at random still throws the best result away <b>" + pct(m.c7.slack / m.c7.held, 0) + "</b> of the time.";
+
+  const nm = { roomy: "roomy: leave the most safe pieces", tight: "tight: leave the fewest, but not none", careful: "careful: any square that leaves one" };
+  const row = (o) => { const t = o.win + o.draw + o.loss; return [pct(o.win / t), pct(o.draw / t), pct(o.loss / t)]; };
+  table("tRules", ["habit, against a careful player", "solver", "wins", "draws", "losses"], [["mT0", "tight", 0], ["mC0", "careful", 0], ["mR0", "roomy", 0], ["mR7", "roomy", 7], ["mC7", "careful", 7], ["mT7", "tight", 7]]
+    .map(([k, a, x]) => ({ cls: k === "mR7" || k === "mT0" ? "here" : "", cells: [nm[a], x ? "from " + x + " squares" : "none"].concat(row(m[k])) })));
+  el("rulesNote").textContent = "2,000 seeded games per row without the solver and 600 with it, the two players taking turns to start. One standard error is at most " + se(2000) + " and " + se(600) +
+    ". The careful player never gets the solver. Everybody takes a win when there is one and hands over a safe piece when there is one.";
+
+  table("tKinds", ["both players are...", "sampled", "receiver wins", "draw", "hander wins", "every piece poisoned"], [["careful", m.c8], ["roomy", m.roomy8], ["tight", m.tight8], ["random, but taking wins", m.random8]].map(([name, o], i) => ({
+    cls: i === 0 ? "here" : "", cells: [name, fmt(o.seen), pct(o.placer / o.seen), pct(o.draw / o.seen), pct(o.hander / o.seen), pct(o.poisoned / o.seen)] })));
+}
+
+// ------------------------------------------------------------ code on show
+{
+  const src = el("engineSrc").textContent;
+  // a piece of the engine as it stands, from one marker up to another
+  const cut = (a, b) => {
+    const i = src.indexOf(a), j = src.indexOf(b, i), t = src.slice(i, j).replace(/\s+$/, "").split("\n");
+    const pad = Math.min(...t.slice(1).filter((x) => x.trim()).map((x) => x.match(/^ */)[0].length), 2);
+    return t.map((x, k) => (k ? x.slice(pad) : x.replace(/^ +/, ""))).join("\n");
+  };
+  el("codeBytes").textContent = cut("const CODE = [];", "const THROUGH");
+  el("codeTurn").textContent = cut("function give(p", "// Everything three-in-a-line");
+  el("codeDanger").textContent = cut("function danger(p)", "// ------------------------------------------------------- the exact");
+  el("codeSearch").textContent = cut("function load(p)", "// the exact value of every choice");
+  el("codeSolve").textContent = cut("function solve(p, maxNodes)", "// only the value, which is cheaper");
+  el("codeSym").textContent = cut("function boardSymmetries()", "// how many cycles of each length");
+  el("codeCount").textContent = cut("function cycles(perm)", "// ------------------------------------------------ do they help");
+  el("codeCensus").textContent = cut("function sample(n, how, seed)", "// sixteen different pieces dropped") + "\n\n" + cut("const seedOf", "return {\n    CODE");
+  el("codeWorker").textContent = String(askSolver) + "\n\n" + String(settle);
+}
+
+// ------------------------------------------------------------ the self-check
+async function check(m) {
+  const E = ENGINE, c = m.counts, L = c.levels, out = [];
+  let n = 0, bad = 0;
+  // every check ends its turn on the main thread, so the page stays responsive
+  const t = async (label, cond, detail = "") => {
+    n++;
+    if (!cond) { bad++; console.error("ASSERT FAIL: " + label + " " + detail); }
+    out.push('<div><span class="' + (cond ? "ok" : "warn") + '">' + (cond ? "PASS" : "FAIL") + "</span><span>" + label +
+      '</span><span class="m">' + detail + "</span></div>");
+    await new Promise((go) => setTimeout(go, 0));
+  };
+  const refuses = (f) => { try { f(); return false; } catch { return true; } };
+  const board = (o) => { const p = E.start(0); for (const s in o) p.b[s] = o[s]; return p; };
+
+  // pieces and lines
+  await t("ten lines of four squares, and 8 squares lie on a diagonal", E.LINES.length === 10 && E.LINES.every((l) => new Set(l).size === 4) &&
+    E.THROUGH.filter((x) => x.length === 3).length === 8 && E.THROUGH.filter((x) => x.length === 2).length === 8);
+  await t("the byte of a piece is the piece and its opposite", E.CODE.every((x, p) => (x & 15) === p && (x >> 4) === 15 - p));
+  await t("536 of the 1,820 sets of four share an attribute", c.fours === 1820 && c.wins === 536);
+  await t("the one-byte test agrees with comparing words for all 1,820 sets", (() => {
+    for (let a = 0; a < 16; a++) for (let b = 0; b < a; b++) for (let x = 0; x < b; x++) for (let y = 0; y < x; y++) {
+      const w = [a, b, x, y].map(wordsOf), slow = [0, 1, 2, 3].some((i) => w.every((q) => q[i] === w[0][i]));
+      if (slow !== E.isWin([a, b, x, y])) return false;
+    }
+    return true;
+  })(), "tall with tall, short with short, and so on, as strings");
+  await t("each bit in the danger byte poisons exactly 8 pieces", [0, 1, 2, 3, 4, 5, 6, 7].every((i) => E.bits(E.SAFE[1 << i]).length === 8));
+  await t("a board waiting for an attribute and its opposite poisons everything", [0, 1, 2, 3].every((i) => E.SAFE[(1 << i) | (16 << i)] === 0));
+  await t("poisoned means exactly: some square finishes a line with it", (() => {
+    for (let i = 0; i < 140; i++) {
+      const p = E.sample(2 + (i % 7), "careful", 9000 + i).p, safe = E.safePieces(p);
+      for (const q of E.bits(E.poolOf(p))) {
+        const g = E.give(p, q), wins = E.bits(E.emptyOf(g)).some((s) => E.winningLines(E.place(g, s)).length > 0);
+        if (wins === safe.includes(q)) return false;
+      }
+    }
+    return true;
+  })(), "140 seeded positions, every piece left tried on every empty square");
+
+  // the turn
+  await t("the turn passes when a piece is handed over, not when it is put down", (() => {
+    const a = E.start(0), b = E.give(a, 5), d = E.place(b, 0);
+    return a.turn === 0 && b.turn === 1 && d.turn === 1 && d.hand === -1 && d.b[0] === 5 && a.b[0] === -1;
+  })());
+  await t("illegal actions are refused", (() => {
+    const g = E.give(E.start(0), 5), d = E.place(g, 0), h = E.give(d, 6);
+    return refuses(() => E.give(g, 6)) && refuses(() => E.give(d, 5)) && refuses(() => E.place(d, 1)) && refuses(() => E.place(h, 0)) && refuses(() => E.place(h, 16));
+  })(), "two pieces in hand, a used piece, an empty hand, a full square, a square off the board");
+  await t("the winner is the player who put down the last piece of the line", (() => {
+    const p = Object.assign(board({ 0: 1, 1: 3, 2: 5 }), { hand: 7, turn: 1 }), q = E.place(p, 3), r = E.result(q);
+    return !E.result(p) && !!r && r.winner === 1;
+  })(), "four tall pieces in the top row");
+  await t("a full board without a line is a draw", (() => {
+    for (let i = 0; i < 400; i++) { const w = E.playGame(["careful", "careful"], [0, 0], 3000 + i, 0); if (w === -1) return true; }
+    return false;
+  })());
+
+  // the solver
+  await t("the solver sees a win on the spot", (() => {
+    const p = Object.assign(board({ 0: 1, 1: 3, 2: 5, 7: 8, 9: 10, 14: 12, 12: 0, 13: 6 }), { hand: 7 }), r = E.solve(p);
+    return r.complete && r.value === 1 && r.options.find((o) => o.square === 3).wins;
+  })());
+  await t("the solver agrees with a plain search that uses none of its tricks", (() => {
+    const plain = (p) => {
+      if (p.hand < 0) return Math.max(...E.bits(E.poolOf(p)).map((q) => -plain(E.give(p, q))));
+      return Math.max(...E.bits(E.emptyOf(p)).map((s) => { const q = E.place(p, s), r = E.result(q); return r ? (r.winner < 0 ? 0 : 1) : plain(q); }));
+    };
+    for (let i = 0; i < 45; i++) { const p = E.sample(2 + (i % 3), "careful", 5000 + i).p, v = plain(p); if (v !== E.solve(p).value || v !== E.valueToGive(p).value) return false; }
+    return true;
+  })(), "45 endgames of 2, 3 and 4 squares, no cutoffs, no table, no poison check");
+  await t("a position is worth its best choice, one step later", (() => {
+    for (let i = 0; i < 40; i++) {
+      const p = E.sample(6, "careful", 7000 + i).p, r = E.solve(p);
+      for (const o of r.options) if (E.solve(E.give(p, o.piece)).value !== -o.value) return false;
+    }
+    return true;
+  })(), "40 endgames of 6 squares, all pieces");
+  await t("symmetric pictures of a position have the same value", (() => {
+    const g = [0, 2, 1, 3, 8, 10, 9, 11, 4, 6, 5, 7, 12, 14, 13, 15], h = (x) => ((x << 1) & 15 | (x >> 3)) ^ 9;
+    for (let i = 0; i < 40; i++) {
+      const p = E.sample(7, "careful", 7100 + i).p, q = E.start(0);
+      p.b.forEach((x, s) => { q.b[g[s]] = x < 0 ? -1 : h(x); });
+      if (E.valueToGive(p).value !== E.valueToGive(q).value) return false;
+    }
+    return true;
+  })(), "middle rows and columns swapped, attributes rotated, two of them flipped");
+  await t("a search over its limit says so and gives no value", (() => {
+    const p = E.sample(9, "roomy", E.seedOf(9, 0)).p, r = E.solve(p, 50);
+    return !r.complete && r.value === null && r.options.length === 0 && r.nodes >= 50 && r.nodes < 60;
+  })());
+  await t("the same seed gives the same position", (() => {
+    const a = JSON.stringify(E.sample(8, "careful", E.seedOf(8, 3))), b = JSON.stringify(E.sample(8, "careful", E.seedOf(8, 3)));
+    return a === b && a !== JSON.stringify(E.sample(8, "careful", E.seedOf(8, 4)));
+  })());
+
+  // the symmetries
+  await t("32 board symmetries, 8 of them those of a sheet of paper", c.boards === 32 && c.paper === 8);
+  await t("swapping the two middle rows and the two middle columns is one of them", c.odd === 1);
+  await t("384 piece symmetries: 4! orders times 2^4 flips", c.pieces === 384 && 24 * 16 === 384);
+  await t("the unique counts are 1, 8, 148, 3,382 and 91,746, as published", [1, 8, 148, 3382, 91746].every((x, k) => L[k].unique === x), "Goossens 2026, table 1");
+  await t("the plain counts match the direct formula", L.every((x, k) => {
+    let f = 1;
+    for (let i = 0; i < k; i++) f *= (16 - i) * (16 - i) / (i + 1);
+    return Math.abs(x.plain - f * (16 - k)) <= 1e-9 * x.plain;
+  }), "choose the squares, then the pieces in order, then one more for the hand");
+  await t("every Burnside average is a whole number", L.length === 16 && L.every((x) => x.exact));
+  await t("no two positions below an endgame are symmetric, but the solver's key merges some", [4, 5, 6].every((k) => m["w" + k].symmetric === m["w" + k].boards && m["w" + k].keys < m["w" + k].boards));
+
+  // the samples
+  const all = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => m["c" + k]);
+  await t("every sample is complete and every position has one result", all.every((o, i) => o.seen === SIZE[i + 1] && o.placer + o.draw + o.hander === o.seen));
+  await t("a lost hand-over is either all poison or a trap", all.every((o) => o.poisoned + o.trapped === o.placer));
+  await t("with one square left the player handing over never wins", m.c1.hander === 0 && m.c1.trapped === 0);
+  await t("at eight squares the receiver is ahead for all four kinds of players", [m.c8, m.roomy8, m.tight8, m.random8].every((o) => o.placer > o.hander));
+  await t("each trick makes the search smaller", m.e5.plain > m.e5.wary && m.e5.wary > m.e5.cutoffs && m.e5.cutoffs >= m.e5.table && m.e9.cutoffs > m.e9.table);
+  await t("no match lost a game on the way", ["mR0", "mT0", "mC0"].every((k) => m[k].win + m[k].draw + m[k].loss === 2000) && ["mR7", "mT7", "mC7"].every((k) => m[k].win + m[k].draw + m[k].loss === 600));
+
+  // the prose
+  const F = facts(m), wrong = [], used = new Set();
+  let read = 0;
+  document.querySelectorAll("[data-n]").forEach((e) => {
+    read++;
+    const said = e.textContent.replace(/\s+/g, " ").trim();
+    used.add(e.dataset.n);
+    if (F[e.dataset.n] !== said) wrong.push(e.dataset.n + " says " + said + ", measured " + F[e.dataset.n]);
+  });
+  const idle = Object.keys(F).filter((k) => !used.has(k));
+  await t("every number written into the text equals the one just measured", wrong.length === 0 && idle.length === 0,
+    wrong.join("; ") + (idle.length ? " unused: " + idle.join() : "") || read + " numbers compared");
+
+  el("selftest").innerHTML = '<p style="margin:0 0 8px"><b class="' + (bad ? "warn" : "ok") + '">' +
+    (bad ? (n - bad) + " of " + n + " checks passing, " + bad + " FAILED" : n + " checks, all passing") + "</b></p>\n" + out.join("\n");
+}
+</script>
+</body>
+</html>
