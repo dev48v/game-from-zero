@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GameFromZero &middot; Day 86 &mdash; Hexapawn and 24 matchboxes that learn</title>
+<style>
+  :root { --ink:#0f172a; --sub:#475569; --line:#e2e8f0; --bg:#f8fafc; --accent:#9a3412; --soft:#fff7ed;
+          --b0:#257de0; --b1:#f47230; --b2:#00b894; --b3:#334155; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Inter",system-ui,sans-serif; margin:0; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1152px; margin:0 auto; padding:16px; }
+  @media (min-width:768px){ .wrap { padding:24px; } }
+  header { background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20; }
+  header .wrap { padding-top:14px; padding-bottom:14px; }
+  @media (max-width:767px){ header { position:static; } }
+  .kicker { font-size:12px; font-weight:800; letter-spacing:.16em; color:var(--accent); margin:0 0 6px; }
+  h1 { font-size:19px; line-height:1.4; font-weight:900; margin:0 0 10px; }
+  @media (min-width:768px){ h1 { font-size:22px; } }
+  h2 { font-size:24px; font-weight:900; margin:0 0 8px; }
+  h3 { font-size:17px; font-weight:800; margin:20px 0 6px; }
+  p { line-height:1.6; margin:0 0 12px; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:600; padding:8px 20px; border:0; border-radius:8px; background:#f1f5f9; cursor:pointer; }
+  .tabs button.tab-active { background:#0f172a; color:#fff; }
+  .hidden { display:none; }
+  .card { background:#fff; border-radius:16px; box-shadow:0 1px 3px rgba(15,23,42,.12); padding:20px; min-width:0; }
+  .stack > * + * { margin-top:20px; }
+  .play { display:grid; gap:20px; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:900px){ .play { grid-template-columns:318px minmax(0,1fr); gap:28px; } }
+  .tiles { display:grid; gap:10px 18px; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0 0 12px; }
+  @media (min-width:700px){ .tiles { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+  .lbl { font-size:11px; font-weight:800; letter-spacing:.07em; color:#64748b; margin:0 0 3px; }
+  .big { font-size:22px; font-weight:900; font-variant-numeric:tabular-nums; margin:0; }
+  .note { font-size:12.5px; color:#475569; margin:8px 0 0; line-height:1.55; }
+  .tiles .note { margin:2px 0 0; font-size:11.5px; line-height:1.4; }
+  pre { background:#0f172a; color:#e2e8f0; padding:12px; border-radius:8px; font-size:11.5px; overflow-x:auto; line-height:1.35; margin:0; white-space:pre; }
+  code { background:#f1f5f9; padding:1px 4px; border-radius:4px; font-size:.92em; }
+  .tblwrap { overflow-x:auto; }
+  table.num { border-collapse:collapse; width:100%; min-width:560px; }
+  table.num.slim { min-width:0; }
+  table.num td, table.num th { padding:4px 9px; font-variant-numeric:tabular-nums; }
+  table.num.slim td, table.num.slim th { padding:3px 6px; }
+  table.num th { font-size:11px; letter-spacing:.05em; color:#64748b; text-align:right; font-weight:700; }
+  table.num th:first-child, table.num td:first-child { text-align:left; }
+  table.num td { text-align:right; font-size:12.5px; border-top:1px solid var(--line); }
+  tr.here td { background:#fff7ed; font-weight:700; }
+  .ok { color:#166534; font-weight:800; }
+  .warn { color:#991b1b; font-weight:800; }
+  #selftest div { display:grid; grid-template-columns:52px 1fr; gap:8px; font-size:12.5px; padding:3px 0; border-top:1px solid var(--line); align-items:start; }
+  #selftest div span.m { grid-column:2; font-size:11.5px; color:#64748b; }
+  .board svg { display:block; width:100%; max-width:318px; height:auto; margin:0 auto; }
+  .board .hit { fill:transparent; outline:none; }
+  .board .hit.on { cursor:pointer; }
+  .board .hit.on:hover { fill:rgba(255,255,255,.25); }
+  .board .hit:focus-visible { stroke:#0f172a; stroke-width:4; }
+  .ctl { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0 0 12px; font-size:13px; }
+  .ctl select, .ctl button, .mv button { font:inherit; font-size:13px; font-weight:600; padding:6px 10px; max-width:100%;
+                             border:1px solid var(--line); border-radius:7px; background:#fff; color:var(--ink); cursor:pointer; }
+  .ctl button:hover, .ctl select:hover, .mv button:hover { background:#f1f5f9; }
+  .ctl button:disabled, .ctl select:disabled { color:#94a3b8; cursor:default; background:#f8fafc; }
+  .ctl button.go { background:#9a3412; border-color:#9a3412; color:#fff; }
+  .ctl button.go:hover { background:#7c2d12; }
+  .ctl label { display:inline-flex; gap:6px; align-items:center; font-weight:600; }
+  .mv { display:flex; gap:6px; flex-wrap:wrap; min-height:34px; margin:8px 0 0; }
+  .mv button { padding:5px 9px; }
+  .boxes { display:grid; gap:6px; grid-template-columns:repeat(4,minmax(0,1fr)); margin:0; padding:0; list-style:none; }
+  @media (min-width:600px){ .boxes { grid-template-columns:repeat(8,minmax(0,1fr)); } }
+  .boxes li { border:1px solid var(--line); border-radius:8px; background:#fff; padding:2px 4px 3px; min-width:0; }
+  .boxes li.now { border-color:#9a3412; box-shadow:0 0 0 2px #fdba74; }
+  .boxes li.cut { background:#fef2f2; border-color:#fca5a5; }
+  .boxes li.none { background:#f1f5f9; }
+  .boxes svg { display:block; width:100%; height:auto; }
+  .boxes b { display:block; font-size:9.5px; line-height:13px; color:#64748b; font-weight:700; text-align:center; white-space:nowrap; overflow:hidden; }
+  .legend { display:flex; gap:6px 18px; flex-wrap:wrap; font-size:12.5px; margin:0 0 10px; }
+  .legend i { display:inline-block; width:16px; height:0; border-top:3px solid; margin-right:6px; vertical-align:4px; }
+  .legend b { font-variant-numeric:tabular-nums; }
+  #chart svg, #curve svg { display:block; width:100%; height:auto; }
+  #chart { touch-action:pan-y; }
+  input[type=range] { width:100%; accent-color:#9a3412; }
+  footer { border-top:1px solid var(--line); margin-top:28px; padding:18px 0 40px; font-size:13px; color:#475569; }
+  footer a, .card a { color:var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="kicker">GAMEFROMZERO &middot; DAY 86</p>
+    <p class="note" style="margin:0 0 6px">Averages on this page are exact calculations or simulated games between small programs (fixed seeds, from 860,000 up), never games with people.</p>
+    <h1>
+      Hexapawn &mdash; 24 matchboxes that learn only from losing. This machine can lose at most
+      <span data-n="cap">19</span> games in its life, whoever it plays, and a perfect opponent makes it
+      unbeatable after <span data-n="exPerfect">96.5</span> games on average.
+    </h1>
+    <div class="tabs">
+      <button id="tabLook" class="tab-active" onclick="showTab('look')">Look</button>
+      <button id="tabUnd" onclick="showTab('und')">Understand</button>
+      <button id="tabBuild" onclick="showTab('build')">Build</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section id="look" class="stack">
+  <div class="card">
+    <div class="play">
+      <div>
+        <div class="ctl" style="margin-bottom:10px">
+          <select id="foe" aria-label="Your opponent">
+            <option value="machine">you (white) against the matchboxes</option>
+            <option value="first">you move first, perfect player second</option>
+            <option value="second">perfect player first, you second</option>
+          </select>
+          <select id="size" aria-label="Board size">
+            <option value="3x3">3 rows &times; 3 columns</option>
+            <option value="3x4">3 rows &times; 4 columns</option>
+            <option value="3x5">3 rows &times; 5 columns</option>
+            <option value="4x3">4 rows &times; 3 columns</option>
+            <option value="4x4">4 rows &times; 4 columns</option>
+            <option value="5x4">5 rows &times; 4 columns</option>
+          </select>
+        </div>
+        <div class="board" id="boardWrap"></div>
+        <p class="note" id="status" aria-live="polite" style="min-height:58px"></p>
+        <div class="mv" id="moves" role="group" aria-label="Your legal moves"></div>
+        <div class="ctl" style="margin:10px 0 0">
+          <button id="btnNew">New game</button>
+          <button id="btnUndo">Undo</button>
+          <label><input type="checkbox" id="ovExact" /> show what wins</label>
+        </div>
+      </div>
+      <div>
+        <div class="ctl">
+          <span>Let it practise against</span>
+          <select id="teacher" aria-label="Who the machine practises against">
+            <option value="random">a random player</option>
+            <option value="perfect" selected>a perfect player</option>
+            <option value="stubborn">a stubborn perfect player</option>
+            <option value="coach">a coach who sees the beads</option>
+            <option value="machine">a second machine</option>
+          </select>
+          <button class="go" data-drill="1">1 game</button>
+          <button class="go" data-drill="10">10</button>
+          <button class="go" data-drill="100">100</button>
+        </div>
+        <div class="ctl">
+          <select id="rule" aria-label="What happens to the beads">
+            <option value="last">a defeat takes the last bead drawn (Gardner)</option>
+            <option value="reward">the same, and a win adds beads</option>
+            <option value="every">a defeat takes every bead drawn</option>
+            <option value="praise">a win adds beads, a defeat takes none</option>
+          </select>
+          <button id="btnWipe">Refill the boxes</button>
+          <label><input type="checkbox" id="ovFatal" /> mark fatal beads</label>
+        </div>
+        <div class="tiles">
+          <div><p class="lbl">GAMES PLAYED</p><p class="big" id="kGames">0</p><p class="note" id="kGamesNote"></p></div>
+          <div><p class="lbl">DEFEATS</p><p class="big" id="kLost">0</p><p class="note" id="kLostNote"></p></div>
+          <div><p class="lbl">LOSES NEXT, AT WORST</p><p class="big" id="kWorst">&mdash;</p><p class="note">to one who sees the beads</p></div>
+          <div><p class="lbl">LOSES NEXT, TO RANDOM</p><p class="big" id="kRandom">&mdash;</p><p class="note">to one who moves at random</p></div>
+        </div>
+        <ol class="boxes" id="boxes" aria-label="The 24 matchboxes"></ol>
+        <p class="note" id="boxNote"></p>
+        <div id="curve" style="margin-top:10px"></div>
+      </div>
+    </div>
+    <h3>The rules, exactly</h3>
+    <p style="margin:0">
+      Each side has one row of pawns. A pawn moves one square straight ahead if that square is empty, or
+      takes an enemy pawn one square diagonally ahead. Taking is never forced. You win by getting a pawn to
+      the far row, by taking everything, or by leaving the other side without a move. White goes first.
+      There is no double step, no en passant and no promotion.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>How much is left to learn?</h2>
+    <p>
+      Each line is the average of <span data-n="runs">2,000</span> simulated machines that start with full boxes and practise
+      against one kind of opponent, which I call its teacher. The height is the chance that the machine
+      loses its next game to somebody who can see the beads and picks the worst line for it. That chance
+      is not measured by playing. It is added up over every line of play. Zero means unbeatable.
+    </p>
+    <div class="legend" id="legend"></div>
+    <div id="chart"></div>
+    <label class="note" style="display:block">games played so far: <b id="atGame">50</b>
+      <input type="range" id="pickGame" min="0" max="149" value="50" /></label>
+    <p class="note" id="progress"></p>
+  </div>
+</section>
+
+<section id="und" class="stack hidden">
+  <div class="card">
+    <h2>Step 1 &mdash; three pawns each, and no draws</h2>
+    <p>
+      Hexapawn is chess cut down to three pawns a side on a 3&times;3 board. A pawn steps straight ahead
+      or captures diagonally ahead, and that is all. Reaching the far row wins, and so does leaving the
+      opponent without a move. Nobody can go backwards or stand still, so every move pushes some pawn one
+      row further and the game has to end. The longest possible game lasts <b data-n="longest">7</b> moves.
+      Counting every way to play it gives only <b data-n="allGames">134</b> different games, of which White
+      (who moves first) wins <b data-n="whiteGames">64</b> and Black <b data-n="blackGames">70</b>.
+    </p>
+    <div class="tblwrap"><table class="num slim" id="tLength"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Step 2 &mdash; small enough to solve from the back</h2>
+    <p>
+      Start with positions where the game is already over and work backwards. A position is won for the
+      player to move if at least one move leads to a position that is lost for the other player. If every
+      move leads to a position that is won for the other player, it is lost. There are only
+      <b data-n="positions">53</b> positions to label once mirrored openings are merged. The
+      result: whatever White starts with, Black can force a win. But Black has to know how. Each opening
+      has just one good answer, apart from its mirror image, and it is always to take the pawn that came
+      forward. Every other reply loses.
+    </p>
+    <div class="tblwrap"><table class="num slim" id="tReplies"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Step 3 &mdash; one matchbox for every position</h2>
+    <p>
+      In 1962 Martin Gardner described a machine for this game made of matchboxes. Each box stands for one
+      position in which Black has to move. Its label shows the board, with one coloured arrow per legal move, and
+      inside lies one bead for each arrow. To move, find the box that matches the board, shake it and draw
+      a bead; its colour is the move. I did not copy his boxes. My program built them from the rules, and it
+      also finds <b data-n="boxes">24</b> boxes with <b data-n="beads">55</b> beads. They are the same 24
+      positions as in his drawing, arrow for arrow, and as he says, <b data-n="boxesMin">19</b> would do if
+      you merged every mirrored pair.
+    </p>
+    <div class="tblwrap"><table class="num slim" id="tBoxes"></table></div>
+    <p class="note">
+      Source for everything I say about Gardner: &ldquo;A Matchbox Game-Learning Machine&rdquo;, chapter 8 of
+      <i>The Unexpected Hanging and Other Mathematical Diversions</i>, first printed in Scientific American,
+      March 1962. <a href="https://gwern.net/doc/reinforcement-learning/model-free/1991-gardner-ch8amatchboxgamelearningmachine.pdf">I read this scan</a>.
+      The idea of the matchbox machine is Donald Michie's; his played noughts and crosses.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>Step 4 &mdash; a defeat costs one bead</h2>
+    <p>
+      Nothing in the boxes says which moves are good. Gardner's rule is this: if the machine wins, put all
+      the beads back. If it loses, throw away the last bead it drew. And if it opens an empty box, it
+      resigns, and the bead it drew before that one is thrown away. So the machine never learns why a move was bad. It
+      only becomes unable to repeat it. Below is one whole career against a perfect player, game by game,
+      with seed <b data-n="seed0">860,000</b>: <b data-n="oneLost">9</b> defeats in <b data-n="oneDone">178</b>
+      games, and after the last of them it cannot lose any more. Most of them come early. The last fatal
+      beads take longest, because the game has to run into their boxes first.
+    </p>
+    <div class="tblwrap"><table class="num" id="tCareer"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Step 5 &mdash; why it can lose at most 19 times</h2>
+    <p>
+      Call a bead fatal if its move hands White a won position. <b data-n="cap">19</b> of the
+      <b data-n="beads">55</b> beads are fatal. Now look at which bead a defeat removes. Either White won
+      directly after it, so it was fatal. Or the next box was empty, which means every move from there had
+      already been thrown out as fatal, so the bead that led there was fatal too. A good bead is therefore
+      never lost by accident, and each defeat uses up one of the <b data-n="cap">19</b>. There is no
+      twentieth defeat, whoever plays. I also checked the other end: it takes at least
+      <b data-n="least">9</b> defeats before the machine is unbeatable, and some lines of play really do use
+      up all <b data-n="most">19</b>.
+    </p>
+    <div class="tblwrap"><table class="num slim" id="tFatal"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Step 6 &mdash; does a better opponent teach faster?</h2>
+    <p>
+      Gardner writes: &ldquo;The better the opponent, the faster the machine learns.&rdquo; Against a player who
+      moves at random the machine needs <b data-n="exRandom">129.7</b> games on average until nobody can beat
+      it, against a perfect one <b data-n="exPerfect">96.5</b>. So he is right, although the better
+      teacher saves only about a quarter of the games. The reason is the board. There are <b data-n="whiteWon">15</b> positions in which White
+      can force a win, and in all <b data-n="whiteWonNow">15</b> White can win on the spot. Perfect play here
+      means no more than never overlooking a win in one move. Everywhere else every move loses against a
+      perfect reply, so my perfect player picks one at random.
+    </p>
+    <div class="tblwrap"><table class="num" id="tTeachers"></table></div>
+    <p class="note">
+      Practising only against a random player is enough, just slower. Whatever line still beats the
+      machine, a random player will stumble into it sooner or later, and each time it costs one of the
+      <span data-n="cap">19</span> beads. The averages and the defeats in this table are exact: with Gardner's rule the state
+      of the machine is a set of missing beads, and the average follows from all <span data-n="sets">524,288</span> sets.
+      The &ldquo;half&rdquo; and &ldquo;95%&rdquo; columns come from <span data-n="runs">2,000</span> simulated careers per teacher.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>Step 7 &mdash; a perfect player can be a bad teacher</h2>
+    <p>
+      Change one habit of the perfect player. When every move loses, let it always choose the line that
+      holds out longest, which is what many strong players would do. I call it stubborn. It loses nothing by this, but it
+      plays the same few lines again and again. The machine loses to it exactly <b data-n="stubLost">3</b>
+      times, needs <b data-n="exStubborn">4.5</b> games for that on average, then beats it every time and stops learning. To anybody who
+      knows its beads that machine still loses <b data-n="stubLeft">78%</b> of its games. The coach
+      does the opposite: it looks into the boxes and always plays where a defeat is most likely. That
+      takes only <b data-n="exCoach">23.2</b> games, although the machine loses more of them. What a teacher
+      needs here is not strength but the habit of looking for new mistakes.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>Step 8 &mdash; Gardner's 36 games</h2>
+    <p>
+      He shows the curve of a typical run of fifty games: after thirty-six of them, &ldquo;including eleven
+      defeats for the robot&rdquo;, it plays perfectly. Can I get that? Against my perfect player only
+      <b data-n="by36Perfect">5%</b> of the machines are unbeatable by game 36, against the random one
+      <b data-n="by36Random">1%</b>, against the coach <b data-n="by36Coach">92%</b>. The eleven defeats say
+      something too. Against a player who always takes a win on the spot, the number of defeats is
+      <b data-n="lostPerfect">9</b> every single time, because the other <b data-n="offPath">10</b> fatal beads
+      lie in boxes that only come up after White has let such a win go. The coach does
+      not mind whether it wins now or two moves later, so it reaches some of those boxes and gets
+      <b data-n="coachLeast">9</b> to <b data-n="coachMost">13</b> defeats. So my guess is that
+      Gardner's machine had a teacher like the coach: somebody who went looking for its weak spots. It is a
+      guess, because he does not say who played or how he decided that the robot was perfect.
+    </p>
+    <div class="tblwrap"><table class="num" id="t36"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Step 9 &mdash; two machines teach each other, until one gives up</h2>
+    <p>
+      Now give White a set of boxes as well, with the same rule. Somebody loses every game, so every game costs
+      one of them a bead. White is lost from the first move, so sooner or later its very first box
+      is empty and it resigns before it has moved. That happens after <b data-n="selfGames">20.8</b> games on
+      average, never before <b data-n="selfMin">13</b> and never after <b data-n="selfMax">32</b> in
+      <b data-n="runs">2,000</b> runs. Two readers wrote to Gardner that their pairs needed eighteen games,
+      which fits. From then on Black wins every game and learns nothing. It looks finished, and somebody
+      else who knows its beads would still beat it <b data-n="selfLeft">54%</b> of the time. Only
+      <b data-n="selfDone">0.3%</b> of these machines were really unbeatable.
+    </p>
+    <p>
+      The cure is a new partner. Replace White by a machine with full boxes whenever it gives up, and
+      Black gets there after <b data-n="freshGames">98.5</b> games and <b data-n="freshPartners">7.6</b>
+      partners on average.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>Step 10 &mdash; punish, praise, or both?</h2>
+    <p>
+      Gardner suggests a second rule: also add a bead to every box used in a game that was won. He thinks it
+      may win more games early on, and says bad moves would go more slowly. Both are true. In the first 25 games
+      against the perfect player it wins <b data-n="w25Reward">19.5</b> instead of
+      <b data-n="w25Last">19.0</b>, but half the machines need <b data-n="medReward">191</b> games instead of
+      <b data-n="medLast">82</b>, and <b data-n="openReward">12%</b> are still beatable after 1,000. Good
+      beads pile up, so the bad ones are rarely drawn and rarely punished. Taking every bead drawn in a lost
+      game sounds stricter and wrecks the machine, because good first moves go out with the bad last ones:
+      all <b data-n="ruined">1,000</b> of 1,000 emptied one of their two first boxes, half of them by game
+      <b data-n="medRuined">7</b>.
+    </p>
+    <p>
+      He also proposes a match of fifty games between a machine that is only punished and one that is
+      rewarded too, with boxes for both colours and taking turns to start. I ran <b data-n="runs">2,000</b>
+      such matches. The rewarded machine came out ahead in <b data-n="duelReward">52%</b> of them, the other
+      in <b data-n="duelLast">36%</b>, and the rest ended 25 to 25.
+    </p>
+    <div class="tblwrap"><table class="num" id="tRules"></table></div>
+    <p class="note" id="rulesNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>Step 11 &mdash; other boards, and what this page leaves out</h2>
+    <p>
+      Does the second player always win? No. With three rows, adding one column turns it around. Gardner quotes a result by John R. Brown for boards
+      of three rows and any width: the first player wins if the last digit of the width is 1, 4, 5, 7 or 8.
+      I solved every width from 1 to <b data-n="widest">16</b> and the rule holds for all of them. He also
+      reports a letter from Richard L. Sites that on 4&times;4 a corner opening wins. It does, and the two
+      centre openings, which Sites had not explored yet, both lose.
+    </p>
+    <div class="tblwrap"><table class="num" id="tSizes"></table></div>
+    <p class="note" id="sizesNote"></p>
+    <div class="tblwrap" style="margin-top:12px"><table class="num" id="tWide"></table></div>
+    <p class="note">
+      Not covered: the machine on any board but 3&times;3, boxes that start with several beads of each
+      colour (Michie's machine did), games against people, and boards of more than 32 squares except the
+      three-row ones. The numbers describe this small game. They are not a claim about learning programs in
+      general.
+    </p>
+  </div>
+</section>
+
+<section id="build" class="stack hidden">
+  <div class="card">
+    <h2>Step 1 &mdash; the rules as a few small functions</h2>
+    <p>
+      The board is a flat array: 0 for empty, 1 for White, 2 for Black. White moves towards smaller row
+      numbers and Black towards larger ones, so one variable, <code>ahead</code>, covers both. The easy
+      bug is the edge: without the two column checks a pawn on the left edge would capture on the right
+      edge of the next row. Rows and columns are parameters, which pays off in Step 8.
+    </p>
+    <pre id="codeRules"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 2 &mdash; walk the whole game once</h2>
+    <p>
+      <code>visit</code> gives every position a number and remembers it, so a position reached in two ways
+      is stored once. When a position is its own mirror image, a move and its mirrored twin lead to the same
+      game in a mirror, and only one is kept. <code>ways</code> remembers that it stands for two, because a
+      random player opens on a wing twice as often as in the centre. That single test is what brings the number of boxes down
+      to Gardner's 24. On a real board the player may open on the right, and <code>follow</code> then keeps
+      track of which way round the stored position has to be read.
+    </p>
+    <pre id="codeTree"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 3 &mdash; label every position, last move first</h2>
+    <p>
+      Sorted by move number and read backwards, every position comes after the ones it leads to, so a single
+      loop is enough. <code>WINS</code> says whether the player to move can force a win. <code>STEPS</code>
+      says how long it takes, and that is what the stubborn player needs. <code>fatal</code> is used for
+      statistics and for the &ldquo;mark fatal beads&rdquo; switch. The machine itself never looks at it.
+    </p>
+    <pre id="codeSolve"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 4 &mdash; the matchboxes, and four rules for the beads</h2>
+    <p>
+      A machine is nothing but a list of counters. Drawing a bead is a weighted random choice, and an empty
+      box returns -1, which means resign. The list <code>path</code> holds the beads drawn in this game. If
+      the machine resigned at an empty box, nothing was drawn there, so the last entry already is the bead
+      Gardner wants removed. That is why one <code>slice(-1)</code> covers both halves of his rule.
+    </p>
+    <pre id="codeMachine"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 5 &mdash; ask how beatable it is without playing</h2>
+    <p>
+      Playing a thousand test games would only give an estimate, and a rare hole could stay hidden. This function follows every line
+      instead. At White's turn it takes the worst case, or the average over the moves a given teacher would consider. At the
+      machine's turn it weighs each move by its beads. An empty box counts as a defeat. If the worst case is
+      exactly zero, no opponent can win a single game, and that is the definition of unbeatable on this page.
+    </p>
+    <pre id="codeRisk"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 6 &mdash; the teachers, and one career</h2>
+    <p>
+      Each teacher is a list of moves it would consider in a position, and it picks one of them at random.
+      Only the coach needs the boxes, so its list is worked out fresh each time. A career plays until
+      nothing can change any more: the machine is unbeatable, its partner has given up, or a first box has run
+      empty. Every career has its own seed, so the work can be split over several workers without changing
+      the result.
+    </p>
+    <pre id="codeCareer"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 7 &mdash; the average with no luck in it</h2>
+    <p>
+      With Gardner's rule only fatal beads disappear, one per defeat. So the whole state of the machine fits in
+      19 bits. From a given set, <code>flow</code> pushes one unit of probability through the tree and
+      collects the chance that each bead is the next one to go. The waiting time until the next defeat is one
+      over the sum of those chances, and the rest is the same question for the next set. If a good bead were ever about
+      to be removed, the code would throw an error. It never does.
+    </p>
+    <pre id="codeCourse"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 8 &mdash; bigger boards with bits</h2>
+    <p>
+      For other sizes each side is one 32-bit number with a bit per square, and all captures to the left are
+      found with one shift and one AND. After every move the board is turned by half a turn, so the code only
+      has to know how to move up. Solved positions go into a table that keeps the full key. A search that passes its
+      budget returns &ldquo;not known&rdquo; instead of a guess.
+    </p>
+    <pre id="codeBits"></pre>
+  </div>
+  <div class="card">
+    <h2>Step 9 &mdash; keep the page alive while it counts</h2>
+    <p>
+      The counting runs in workers built from the text of the engine's own script tag, so the page stays one
+      file. Each worker asks for the next job when it is done. If workers are not available, the same jobs
+      run one at a time on the page itself with a pause between them.
+    </p>
+    <pre id="codeWorker"></pre>
+  </div>
+  <div class="card">
+    <h2>Self-check</h2>
+    <p class="note" style="margin:0 0 10px">
+      Running in your browser against the same engine the game is played with. The counts are done in
+      background workers, so this fills in some seconds after the page opens.
+    </p>
+    <div id="selftest"><p style="margin:0"><b>Still running</b></p></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" style="padding-left:0;padding-right:0">
+    <p style="margin:0">
+      GameFromZero &middot; Day 86 &middot; Hexapawn. Every measured number on this page is recomputed in
+      your browser when it loads, with fixed seeds. The figures credited to Gardner, Brown and Sites are
+      quoted from the chapter linked in Step 3.
+    </p>
+  </div>
+</footer>
+</div>
+
+<script id="engineSrc">
+// ===== ENGINE:BEGIN =====
+const ENGINE = (() => {
+
+  // ======================================================================
+  // Hexapawn on R rows by C columns.
+  //
+  // Squares are numbered row by row from the top:
+  //
+  //      0 1 2     black (2) starts on the top row and moves down
+  //      3 4 5
+  //      6 7 8     white (1) starts on the bottom row, moves up, goes first
+  //
+  // The rules used everywhere in this file:
+  //   1. a pawn moves one square straight ahead, onto an empty square only
+  //   2. it captures one square diagonally ahead; capturing is never forced
+  //   3. a pawn that reaches the far row wins at once
+  //   4. a player who cannot move loses (this includes having no pawns left)
+  // There is no draw: every move takes some pawn one row further.
+  // ======================================================================
+  function rules(R, C) {
+    const start = () => Array.from({ length: R * C }, (_, s) => (s < C ? 2 : s >= (R - 1) * C ? 1 : 0));
+    function moves(b, side) {
+      const out = [], ahead = side === 1 ? -1 : 1;
+      for (let s = 0; s < R * C; s++) {
+        if (b[s] !== side) continue;
+        const r = Math.floor(s / C) + ahead, c = s % C;
+        if (r < 0 || r >= R) continue;
+        if (c > 0 && b[r * C + c - 1] === 3 - side) out.push({ from: s, to: r * C + c - 1 });
+        if (b[r * C + c] === 0) out.push({ from: s, to: r * C + c });
+        if (c < C - 1 && b[r * C + c + 1] === 3 - side) out.push({ from: s, to: r * C + c + 1 });
+      }
+      return out;
+    }
+    function play(b, m) {
+      const x = b.slice();
+      x[m.to] = x[m.from];
+      x[m.from] = 0;
+      return x;
+    }
+    const arrived = (m, side) => Math.floor(m.to / C) === (side === 1 ? 0 : R - 1);
+    const across = (s) => s - (s % C) + C - 1 - (s % C);          // the same square in a mirror
+    const mirror = (b) => b.map((_, s) => b[across(s)]);
+    return { R, C, start, moves, play, arrived, across, mirror };
+  }
+
+  // seeded random numbers (mulberry32): every run on the page can be replayed
+  function dice(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------------------------------------------- the whole 3x3 game, once
+  // TREE holds every position the two sides can meet. A position that is its
+  // own mirror image offers each move twice, left and right, and one of the two
+  // is enough; ways[j] remembers that move j stands for two moves on the board.
+  // next[j] is the position after move j, or WON if the pawn arrived.
+  const WON = -1, G3 = rules(3, 3), TREE = [];
+  function visit(b, side, ply, seen) {
+    const key = side + b.join("");
+    if (seen.has(key)) return seen.get(key);
+    const node = { id: TREE.length, b, side, ply, moves: [], ways: [], next: [] };
+    TREE.push(node);
+    seen.set(key, node.id);
+    const same = G3.mirror(b).join("") === b.join("");
+    for (const m of G3.moves(b, side)) {
+      const twin = same ? node.moves.findIndex((o) => o.from === G3.across(m.from) && o.to === G3.across(m.to)) : -1;
+      if (twin >= 0) node.ways[twin]++;
+      else { node.moves.push(m); node.ways.push(1); }
+    }
+    for (const m of node.moves) {
+      node.next.push(G3.arrived(m, side) ? WON : visit(G3.play(b, m), 3 - side, ply + 1, seen));
+    }
+    return node.id;
+  }
+  visit(G3.start(), 1, 1, new Map());
+  const BY_PLY = TREE.slice().sort((x, y) => x.ply - y.ply || x.id - y.id);
+  // one matchbox for every position in which black has to move
+  const BOXES = BY_PLY.filter((n) => n.side === 2 && n.moves.length);
+
+  // WINS[i]: can the player to move in position i force a win?
+  // STEPS[i]: how many moves are left if the winner hurries and the loser stalls
+  const WINS = [], STEPS = [];
+  for (const n of BY_PLY.slice().reverse()) {
+    let quickest = Infinity, longest = 0;
+    for (const k of n.next) {
+      if (k === WON) quickest = 1;
+      else if (!WINS[k]) quickest = Math.min(quickest, 1 + STEPS[k]);
+      else longest = Math.max(longest, 1 + STEPS[k]);
+    }
+    WINS[n.id] = quickest < Infinity;
+    STEPS[n.id] = WINS[n.id] ? quickest : longest;
+  }
+  // a bead is fatal if its move hands the other player a won position
+  const fatal = (i, j) => TREE[i].next[j] !== WON && WINS[TREE[i].next[j]];
+
+  // follow a game played on a real board. TREE keeps one of each mirrored pair,
+  // so the real board may be the mirror image (flip) of the position stored
+  function follow(i, flip, m) {
+    const turn = (x) => ({ from: G3.across(x.from), to: G3.across(x.to) });
+    for (const f of [flip, !flip]) {
+      const o = f ? turn(m) : m, j = TREE[i].moves.findIndex((x) => x.from === o.from && x.to === o.to);
+      if (j >= 0) return { j, next: TREE[i].next[j], flip: f };
+    }
+    return null;
+  }
+
+  // ---------------------------------------------------------- the machine
+  // machine[i][j] is the number of beads for move j in the box of position i
+  const newMachine = (side) => TREE.map((n) => (n.side === side ? n.moves.map(() => 1) : null));
+  function drawBead(box, rnd) {
+    let n = 0;
+    for (const x of box) n += x;
+    if (n === 0) return -1;                             // an empty box: it resigns
+    let at = Math.floor(rnd() * n), j = 0;
+    while (at >= box[j]) at -= box[j++];
+    return j;
+  }
+
+  // path is the list of [box, move] the machine played in this game. If it
+  // resigned at an empty box, the last pair is the move BEFORE that box, so
+  // "the last bead drawn" covers both halves of Gardner's rule.
+  const take = (boxes, path) => { for (const [i, j] of path) if (boxes[i][j] > 0) boxes[i][j]--; };
+  const add = (boxes, path) => { for (const [i, j] of path) boxes[i][j]++; };
+  const RULES = {
+    last:   { lost: (boxes, path) => take(boxes, path.slice(-1)), won: () => {} },
+    reward: { lost: (boxes, path) => take(boxes, path.slice(-1)), won: add },
+    every:  { lost: take,                                         won: () => {} },
+    praise: { lost: () => {},                                     won: add },
+  };
+  const learn = (boxes, rule, path, won) => RULES[rule][won ? "won" : "lost"](boxes, path);
+
+  // The chance that the machine loses from position i, worked out over every
+  // line of play. how = "worst": white can see into the boxes and picks the
+  // line that is worst for the machine; otherwise the name of a teacher.
+  function risk(boxes, how, from) {
+    const known = [];
+    const at = (i) => {
+      if (i === WON) return 1;
+      if (known[i] !== undefined) return known[i];
+      const n = TREE[i];
+      let r = 0;
+      if (!n.moves.length) r = n.side === 2 ? 1 : 0;
+      else if (n.side === 1) {
+        if (how === "worst") for (const k of n.next) r = Math.max(r, at(k));
+        else for (const j of CHOICE[how][i]) r += at(n.next[j]) / CHOICE[how][i].length;
+      } else {
+        const beads = boxes[i].reduce((a, x) => a + x, 0);
+        if (!beads) r = 1;
+        else n.next.forEach((k, j) => { if (k !== WON && boxes[i][j]) r += (boxes[i][j] / beads) * at(k); });
+      }
+      return (known[i] = r);
+    };
+    return at(from || 0);
+  }
+  const unbeatable = (boxes) => risk(boxes, "worst") === 0;
+
+  // ---------------------------------------------------------- its teachers
+  // What each kind of white player would consider in every position. A move that
+  // stands for two on the real board is listed twice, so it is as likely as both.
+  const every = (n) => n.moves.flatMap((_, j) => new Array(n.ways[j]).fill(j));
+  const atOnce = (n) => every(n).filter((j) => n.next[j] === WON || !TREE[n.next[j]].moves.length);
+  const CHOICE = { random: [], perfect: [], stubborn: [] };
+  for (const n of TREE) {
+    if (n.side !== 1) continue;
+    const most = Math.max(...n.next.map((k) => (k === WON ? 0 : STEPS[k])));
+    CHOICE.random[n.id] = every(n);
+    // perfect: wins on the spot if that is possible, and has nothing to go by if not
+    CHOICE.perfect[n.id] = atOnce(n).length ? atOnce(n) : every(n);
+    // stubborn: the same, but in a lost position always the line that lasts longest
+    CHOICE.stubborn[n.id] = atOnce(n).length ? atOnce(n) : every(n).filter((j) => STEPS[n.next[j]] === most);
+  }
+  // the coach can see into the boxes and goes where a defeat is most likely
+  function coachChoice(n, boxes) {
+    const r = n.next.map((k) => (k === WON ? 1 : risk(boxes, "worst", k))), top = Math.max(...r);
+    return every(n).filter((j) => r[j] > top - 1e-12);
+  }
+  const choiceOf = (teacher, n, boxes) => (teacher === "coach" ? coachChoice(n, boxes) : CHOICE[teacher][n.id]);
+
+  // One game. Black is a machine; white is the name of a teacher, or a machine.
+  function playGame(white, black, rnd) {
+    const mine = [], theirs = [];
+    for (let i = 0; ;) {
+      const n = TREE[i];
+      if (!n.moves.length) return { winner: 3 - n.side, mine, theirs, resigned: false };
+      let j;
+      if (n.side === 2) j = drawBead(black[i], rnd);
+      else if (typeof white !== "string") j = drawBead(white[i], rnd);
+      else { const c = choiceOf(white, n, black); j = c[Math.floor(rnd() * c.length)]; }
+      if (j < 0) return { winner: 3 - n.side, mine, theirs, resigned: true };
+      (n.side === 2 ? mine : theirs).push([i, j]);
+      if (n.next[j] === WON) return { winner: n.side, mine, theirs, resigned: false };
+      i = n.next[j];
+    }
+  }
+
+  // ------------------------------------------------------- one school career
+  // A new machine plays up to `limit` games against one teacher. `done` is the
+  // game after which nobody can beat it any more, 0 if that never happened.
+  // It stops early when nothing can change: the machine is unbeatable, its
+  // partner machine has given up, or it has emptied a first box by itself.
+  // Teacher "machine" is one partner for life, "fresh" a new one each time.
+  const CURVE = 150;
+  function career(teacher, rule, seed, limit, curve) {
+    const rnd = dice(seed), boxes = newMachine(2);
+    let partner = teacher === "machine" || teacher === "fresh" ? newMachine(1) : null;
+    const out = { done: 0, ruined: 0, gaveUp: 0, games: 0, defeats: 0, wins25: 0, partners: 1, risk: 0 };
+    let now = curve ? risk(boxes, "worst") : 0, stop = false;
+    for (let t = 1; t <= limit && !(stop && t > 25); t++) {
+      if (curve && t <= CURVE) curve[t - 1] += now;
+      const g = playGame(partner || teacher, boxes, rnd), won = g.winner === 2;
+      learn(boxes, rule, g.mine, won);
+      if (partner) learn(partner, rule, g.theirs, !won);
+      if (won && t <= 25) out.wins25++;
+      if (stop) continue;
+      out.games = t;
+      if (!won) {
+        out.defeats++;
+        if (curve) now = risk(boxes, "worst");
+        if (rule !== "praise" && unbeatable(boxes)) { out.done = t; stop = teacher !== "machine"; }
+        else if (rule === "every" && BOXES.some((n) => n.ply === 2 && !boxes[n.id].some((x) => x))) { out.ruined = t; stop = true; }
+      }
+      if (partner && !stop && !partner[0].some((x) => x)) {
+        if (teacher === "fresh") { partner = newMachine(1); out.partners++; }
+        else { out.gaveUp = t; stop = true; }
+      }
+    }
+    if (curve) for (let t = out.games + 1; t <= CURVE; t++) if (t > 25) curve[t - 1] += now;
+    out.risk = risk(boxes, "worst");
+    return out;
+  }
+  // many careers, each with its own seed, so the work can be split anywhere
+  function school(teacher, rule, limit, from, to, wantCurve) {
+    const curve = wantCurve ? new Array(CURVE).fill(0) : null, runs = [];
+    for (let i = from; i < to; i++) runs.push(career(teacher, rule, 860000 + i, limit, curve));
+    return { runs, curve };
+  }
+
+  // Two machines with different rules play 50 games, taking turns to start.
+  // Each has boxes for both colours. Returns how many games the first one won.
+  function duel(ruleA, ruleB, seed) {
+    const rnd = dice(seed), A = [0, newMachine(1), newMachine(2)], B = [0, newMachine(1), newMachine(2)];
+    let wins = 0;
+    for (let t = 0; t < 50; t++) {
+      const aWhite = (t + seed) % 2 === 0, white = aWhite ? A[1] : B[1], black = aWhite ? B[2] : A[2];
+      const g = playGame(white, black, rnd);
+      learn(white, aWhite ? ruleA : ruleB, g.theirs, g.winner === 1);
+      learn(black, aWhite ? ruleB : ruleA, g.mine, g.winner === 2);
+      if ((g.winner === 1) === aWhite) wins++;
+    }
+    return wins;
+  }
+
+  // ------------------------------------------- the average, without any luck
+  // With Gardner's rule a defeat removes one fatal bead and nothing else ever
+  // changes. So the state of the machine is a set of fatal beads, one bit each,
+  // and the average number of games from a set is one over the chance of a
+  // defeat plus the average from the sets a defeat can lead to.
+  const FATAL = [];
+  for (const n of BOXES) n.moves.forEach((_, j) => { if (fatal(n.id, j)) FATAL.push([n.id, j]); });
+  const BIT = TREE.map((n) => n.moves.map((_, j) => FATAL.findIndex(([a, b]) => a === n.id && b === j)));
+
+  function course(teacher) {
+    const K = FATAL.length, size = 2 ** K;
+    const games = new Float64Array(size), defeats = new Float64Array(size), left = new Float64Array(size);
+    const least = new Uint8Array(size), most = new Uint8Array(size), known = new Uint8Array(size);
+    const boxes = newMachine(2), beads = new Int32Array(TREE.length), mass = new Float64Array(TREE.length);
+    let states = 0;
+    // black cannot answer position k: no move on the board, or no bead in the box
+    const over = (k) => k === WON || beads[k] === 0;
+
+    // send one unit of probability through the tree, collect the defeats per bead
+    function flow(S) {
+      const lose = new Float64Array(K);
+      for (let b = 0; b < K; b++) boxes[FATAL[b][0]][FATAL[b][1]] = (S >> b) & 1 ? 0 : 1;
+      for (const n of BOXES) { let x = 0; for (const y of boxes[n.id]) x += y; beads[n.id] = x; }
+      mass.fill(0);
+      mass[0] = 1;
+      for (const n of BY_PLY) {
+        const m = mass[n.id];
+        if (m === 0 || !n.moves.length) continue;
+        if (n.side === 1) {
+          const c = choiceOf(teacher, n, boxes);
+          for (const j of c) if (!over(n.next[j])) mass[n.next[j]] += m / c.length;
+          continue;
+        }
+        for (let j = 0; j < n.next.length; j++) {
+          const k = n.next[j];
+          if (boxes[n.id][j] === 0 || k === WON) continue;
+          const x = m / beads[n.id], white = TREE[k];
+          mass[k] += x;
+          if (!white.moves.length) continue;
+          const c = choiceOf(teacher, white, boxes);
+          let hit = 0;
+          for (const o of c) if (over(white.next[o])) hit++;
+          if (hit === 0) continue;
+          if (BIT[n.id][j] < 0) throw new Error("a good bead was about to be confiscated");
+          lose[BIT[n.id][j]] += (x * hit) / c.length;
+        }
+      }
+      return lose;
+    }
+    function settle(S) {
+      if (known[S]) return;
+      known[S] = 1;
+      states++;
+      const lose = flow(S);
+      let p = 0;
+      for (const x of lose) p += x;
+      if (p === 0) { left[S] = risk(boxes, "worst"); return; }
+      let g = 1 / p, d = 0, l = 0, lo = 255, hi = 0;
+      for (let b = 0; b < K; b++) {
+        if (lose[b] === 0) continue;
+        const T = S | (1 << b), x = lose[b] / p;
+        settle(T);
+        g += x * games[T]; d += x * (1 + defeats[T]); l += x * left[T];
+        lo = Math.min(lo, 1 + least[T]); hi = Math.max(hi, 1 + most[T]);
+      }
+      games[S] = g; defeats[S] = d; left[S] = l; least[S] = lo; most[S] = hi;
+    }
+    settle(0);
+    return { games: games[0], defeats: defeats[0], least: least[0], most: most[0], left: left[0], states };
+  }
+
+  // ------------------------------------------------------- other board sizes
+  // A table of solved positions. Both halves of the key are stored and compared,
+  // so two positions are never confused; a newer one may push out an older one.
+  function table(slots) {
+    const A = new Int32Array(slots), B = new Int32Array(slots), V = new Uint8Array(slots);
+    const slot = (a, b) => {
+      let h = Math.imul(a, 0x9E3779B1) ^ Math.imul(b, 0x85EBCA6B);
+      h = Math.imul(h ^ (h >>> 15), 0x2C1B3C6D);
+      return (h ^ (h >>> 13)) & (slots - 1);
+    };
+    return {
+      get(a, b) { const h = slot(a, b); return V[h] && A[h] === a && B[h] === b ? V[h] : 0; },
+      put(a, b, v) { const h = slot(a, b); A[h] = a; B[h] = b; V[h] = v; },
+    };
+  }
+  const TOO_BIG = { tooBig: true };
+
+  // The player to move is always drawn at the bottom, moving up: after each move
+  // the board is turned by half a turn, which is the same as reversing the bits.
+  // Works up to 32 squares, one bit each.
+  function solver(R, C) {
+    const N = R * C, known = table(1 << 18);
+    let left = 0, nodes = 0, cap = 0;
+    for (let r = 0; r < R; r++) left |= 1 << (r * C);
+    const right = left << (C - 1), far = (1 << C) - 1;
+    const turned = (x) => {
+      x = ((x >>> 1) & 0x55555555) | ((x & 0x55555555) << 1);
+      x = ((x >>> 2) & 0x33333333) | ((x & 0x33333333) << 2);
+      x = ((x >>> 4) & 0x0F0F0F0F) | ((x & 0x0F0F0F0F) << 4);
+      x = ((x >>> 8) & 0x00FF00FF) | ((x & 0x00FF00FF) << 8);
+      return ((x >>> 16) | (x << 16)) >>> (32 - N);
+    };
+    function wins(me, foe) {
+      const capL = ((me & ~left) >>> (C + 1)) & foe, capR = ((me & ~right) >>> (C - 1)) & foe;
+      const step = (me >>> C) & ~foe & ~me;
+      if ((capL | capR | step) & far) return true;          // a pawn arrives
+      if (!(capL | capR | step)) return false;              // nothing can move
+      const seen = known.get(me, foe);
+      if (seen) return seen === 2;
+      if (++nodes > cap) throw TOO_BIG;
+      let won = false;
+      for (const [to, back] of [[capL, C + 1], [capR, C - 1], [step, C]]) {
+        for (let t = to; t && !won; t &= t - 1) {
+          const bit = t & -t;
+          won = !wins(turned(foe & ~bit), turned((me ^ (bit << back)) | bit));
+        }
+      }
+      known.put(me, foe, won ? 2 : 1);
+      return won;
+    }
+    // true, false, or null when the search passed its limit and gave up
+    function canWin(b, side, budget) {
+      let me = 0, foe = 0;
+      b.forEach((x, s) => { if (x === side) me |= 1 << s; else if (x) foe |= 1 << s; });
+      nodes = 0;
+      cap = budget;
+      try { return side === 1 ? wins(me, foe) : wins(turned(me), turned(foe)); }
+      catch (e) { if (e === TOO_BIG) return null; throw e; }
+    }
+    return { canWin, used: () => nodes };
+  }
+
+  // who wins an R x C board, and with which first moves (one letter per column:
+  // W wins, - loses, ? not known within the budget)
+  function whoWins(R, C, budget) {
+    if (R * C > 32) return { first: null, openings: "", nodes: 0 };
+    const g = rules(R, C), s = solver(R, C), b = g.start();
+    let openings = "", nodes = 0;
+    for (const m of g.moves(b, 1)) {
+      const reply = s.canWin(g.play(b, m), 2, budget - nodes);
+      nodes += s.used();
+      openings += reply === null ? "?" : reply ? "-" : "W";
+    }
+    return { first: openings.includes("W") ? true : openings.includes("?") ? null : false, openings, nodes };
+  }
+
+  // Three rows need only four facts per column, so they go further: which of my
+  // pawns are still at home or in the middle row, and the same for the other side.
+  function threeRows(C, budget) {
+    const known = table(1 << 19), all = 2 ** C - 1;
+    let nodes = 0;
+    const wins = (home, mid, foeHome, foeMid) => {
+      if ((mid & ~foeHome) | (((mid << 1) | (mid >>> 1)) & foeHome)) return true;
+      const a = home | (mid << 16), b = foeHome | (foeMid << 16), seen = known.get(a, b);
+      if (seen) return seen === 2;
+      if (++nodes > budget) throw TOO_BIG;
+      let won = false;
+      for (const [to, d] of [[(home << 1) & foeMid, -1], [(home >>> 1) & foeMid, 1], [home & ~foeMid & ~mid, 0]]) {
+        for (let t = to; t && !won; t &= t - 1) {
+          const bit = t & -t, from = d < 0 ? bit >>> 1 : bit << d;
+          won = !wins(foeHome, foeMid & ~bit, home ^ from, mid | bit);
+        }
+      }
+      known.put(a, b, won ? 2 : 1);
+      return won;
+    };
+    try {
+      for (let c = 0; c < C; c++) if (!wins(all, 0, all ^ (1 << c), 1 << c)) return { first: true, nodes };
+      return { first: false, nodes };
+    } catch (e) { if (e === TOO_BIG) return { first: null, nodes }; throw e; }
+  }
+
+  return { rules, dice, WON, G3, TREE, BOXES, WINS, STEPS, fatal, FATAL, follow, newMachine, drawBead, learn, RULES, risk, unbeatable,
+           CHOICE, atOnce, playGame, career, school, CURVE, duel, course, solver, whoWins, threeRows };
+})();
+// ===== ENGINE:END =====
+</script>
+
+<script>
+const el = (id) => document.getElementById(id);
+const fmt = (x) => x.toLocaleString("en-US");
+const pct = (x, d = 1) => (100 * x).toFixed(d) + "%";
+const sum = (a) => a.reduce((x, y) => x + y, 0);
+const mean = (a) => sum(a) / a.length;
+function showTab(name) {
+  for (const [id, b] of [["look", "tabLook"], ["und", "tabUnd"], ["build", "tabBuild"]]) {
+    el(id).classList.toggle("hidden", id !== name);
+    el(b).classList.toggle("tab-active", id === name);
+  }
+  redraw();
+}
+// the two line charts are drawn for the width they have, so they stay readable
+let drawn = null;
+const widthOf = (id, usual) => Math.max(280, Math.round(el(id).clientWidth) || usual);
+function redraw() {
+  if (el("look").classList.contains("hidden")) return;
+  drawCurve();
+  if (drawn) drawChart(drawn);
+}
+window.addEventListener("resize", redraw);
+function table(id, head, rows) {
+  el(id).innerHTML = "<thead><tr>" + head.map((h) => "<th>" + h + "</th>").join("") + "</tr></thead><tbody>" +
+    rows.map((r) => '<tr class="' + (r.cls || "") + '">' + r.cells.map((c) => "<td>" + c + "</td>").join("") + "</tr>").join("") + "</tbody>";
+}
+// a1 is the bottom left square, as in chess
+const squareOn = (g, s) => "abcdefgh"[s % g.C] + (g.R - Math.floor(s / g.C));
+const moveOn = (g, b, m) => squareOn(g, m.from) + (b[m.to] ? " takes " : " to ") + squareOn(g, m.to);
+const shortMove = (g, b, m) => squareOn(g, m.from) + (b[m.to] ? "×" : "–") + squareOn(g, m.to);
+const BEAD = ["var(--b0)", "var(--b1)", "var(--b2)", "var(--b3)"], COLOUR = ["blue", "orange", "green", "dark"];
+
+// ------------------------------------------------------------ the pictures
+const pawnArt = (x, y, k, side) => '<g transform="translate(' + x + " " + y + ") scale(" + k + ')" pointer-events="none" fill="' + (side === 1 ? "#fffdf7" : "#1e293b") +
+  '" stroke="' + (side === 1 ? "#334155" : "#020617") + '" stroke-width="2"><path d="M-17 27 h34 v-6 q-3 -6 -8 -8 q-3 -8 -3 -14 h-12 q0 6 -3 14 q-5 2 -8 8 z" stroke-linejoin="round"/><circle cy="-12" r="11"/></g>';
+function arrow(x1, y1, x2, y2, colour, w, head, dash) {
+  const d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d, bx = x2 - ux * head, by = y2 - uy * head, f = (v) => v.toFixed(1);
+  return '<g pointer-events="none" stroke-linecap="round"><path d="M' + f(x1) + " " + f(y1) + " L" + f(bx) + " " + f(by) + '" style="stroke:' + colour + '" stroke-width="' + w + '"' + (dash ? ' stroke-dasharray="2 3"' : "") + "/>" +
+    '<path d="M' + f(x2) + " " + f(y2) + " L" + f(bx - uy * head * 0.6) + " " + f(by + ux * head * 0.6) + " L" + f(bx + uy * head * 0.6) + " " + f(by - ux * head * 0.6) + ' Z" style="fill:' + colour + '"/></g>';
+}
+function boardSvg(g, b, o) {
+  const S = 100, W = g.C * S, H = g.R * S, at = (s) => [(s % g.C) * S + S / 2, Math.floor(s / g.C) * S + S / 2];
+  let x = '<svg viewBox="0 0 ' + (W + 8) + " " + (H + 8) + '" role="group" aria-label="Hexapawn board"><rect width="' + (W + 8) + '" height="' + (H + 8) + '" rx="10" fill="#7c2d12"/><g transform="translate(4 4)">';
+  for (let s = 0; s < g.R * g.C; s++) {
+    const c = s % g.C, r = Math.floor(s / g.C), name = squareOn(g, s);
+    x += '<rect x="' + c * S + '" y="' + r * S + '" width="' + S + '" height="' + S + '" fill="' + ((r + c) % 2 ? "#e0a96d" : "#f6dfc0") + '"/>';
+    if (s === o.chosen) x += '<rect x="' + (c * S + 3) + '" y="' + (r * S + 3) + '" width="94" height="94" fill="none" stroke="#9a3412" stroke-width="6"/>';
+    if (r === g.R - 1) x += '<text x="' + (c * S + 92) + '" y="' + (r * S + 94) + '" font-size="15" font-weight="700" fill="#7c2d12" text-anchor="end">' + name[0] + "</text>";
+    if (c === 0) x += '<text x="6" y="' + (r * S + 18) + '" font-size="15" font-weight="700" fill="#7c2d12">' + name[1] + "</text>";
+  }
+  b.forEach((p, s) => { if (p) x += pawnArt(at(s)[0], at(s)[1], 1.15, p); });
+  if (o.last) {
+    const p = at(o.last.from), q = at(o.last.to);
+    x += arrow(p[0], p[1], p[0] + (q[0] - p[0]) * 0.72, p[1] + (q[1] - p[1]) * 0.72, o.last.colour, 7, 20);
+  }
+  for (const t of o.targets) x += '<circle cx="' + at(t.to)[0] + '" cy="' + at(t.to)[1] + '" r="15" fill="' + (t.value === undefined ? "#9a3412" : t.value ? "#166534" : "#b91c1c") + '" stroke="#fff" stroke-width="3" pointer-events="none"/>';
+  b.forEach((p, s) => {
+    const on = o.live.has(s);
+    x += '<rect class="hit' + (on ? " on" : "") + '" data-s="' + s + '" x="' + (s % g.C) * S + '" y="' + Math.floor(s / g.C) * S + '" width="' + S + '" height="' + S + '"' + (on ? ' tabindex="0" role="button"' : ' role="img"') +
+      ' aria-label="' + squareOn(g, s) + ", " + ["empty", "white pawn", "black pawn"][p] + '"/>';
+  });
+  return x + "</g></svg>";
+}
+function boxSvg(n, beads, showFatal) {
+  const S = 24, at = (s) => [(s % 3) * S + S / 2 + 3, Math.floor(s / 3) * S + S / 2 + 2];
+  let x = '<svg viewBox="0 0 78 92" aria-hidden="true">';
+  for (let s = 0; s < 9; s++) x += '<rect x="' + ((s % 3) * S + 3) + '" y="' + (Math.floor(s / 3) * S + 2) + '" width="' + S + '" height="' + S + '" fill="' + (s % 2 ? "#f1e4d0" : "#fbf5ea") + '" stroke="#e7d7bd" stroke-width=".7"/>';
+  n.b.forEach((p, s) => { if (p) x += '<circle cx="' + at(s)[0] + '" cy="' + at(s)[1] + '" r="6.6" fill="' + (p === 1 ? "#fff" : "#1e293b") + '" stroke="#334155" stroke-width="1"/>'; });
+  n.moves.forEach((m, j) => {
+    const [a, c] = at(m.from), [d, e] = at(m.to), k = n.b[m.to] ? 0.82 : 0.95, gone = !beads[j];
+    x += arrow(a, c, a + (d - a) * k, c + (e - c) * k, gone ? "#cbd5e1" : BEAD[j], gone ? 1.4 : 2.6, 6.5, gone);
+  });
+  const w = 17, left = 39 - (n.moves.length - 1) * w / 2;
+  n.moves.forEach((m, j) => {
+    const cx = left + j * w;
+    if (showFatal && ENGINE.fatal(n.id, j)) x += '<rect x="' + (cx - 8) + '" y="76.5" width="16" height="15" rx="3" fill="#fca5a5"/>';
+    if (beads[j]) x += '<circle cx="' + cx + '" cy="84" r="5.8" style="fill:' + BEAD[j] + '"/>' + (beads[j] > 1 ? '<text x="' + cx + '" y="86.8" font-size="' + (beads[j] > 99 ? 5.4 : 7.6) + '" font-weight="800" fill="#fff" text-anchor="middle">' + beads[j] + "</text>" : "");
+    else x += '<circle cx="' + cx + '" cy="84" r="5" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2 2"/>';
+  });
+  return x + "</svg>";
+}
+
+// -------------------------------------------------------------- the machine
+const M = { boxes: null, games: 0, lost: 0, curve: [], cut: {}, rnd: null, partner: null, mixed: false, gaveUp: false, ruleUsed: "" };
+const numberOf = new Map(ENGINE.BOXES.map((n, i) => [n.id, i + 1]));
+function wipe() {
+  Object.assign(M, { boxes: ENGINE.newMachine(2), games: 0, lost: 0, curve: [0], cut: {}, partner: null, mixed: false, gaveUp: false, ruleUsed: "", rnd: ENGINE.dice(86) });
+}
+// after every game: apply the rule, remember which boxes lost a bead
+function record(path, won) {
+  const rule = el("rule").value, before = path.map(([i, j]) => M.boxes[i][j]);
+  if (M.ruleUsed && M.ruleUsed !== rule) M.mixed = true;
+  M.ruleUsed = rule;
+  ENGINE.learn(M.boxes, rule, path, won);
+  path.forEach(([i, j], k) => { if (M.boxes[i][j] < before[k]) M.cut[i] = true; });
+  M.games++;
+  if (!won) M.lost++;
+  M.curve.push(M.curve[M.curve.length - 1] + (won ? 1 : -1));
+}
+function drill(n) {
+  const teacher = el("teacher").value;
+  M.cut = {};
+  if (teacher !== "machine") M.partner = null;
+  else if (!M.partner) M.partner = ENGINE.newMachine(1);
+  for (let t = 0; t < n; t++) {
+    const g = ENGINE.playGame(M.partner || teacher, M.boxes, M.rnd), won = g.winner === 2;
+    record(g.mine, won);
+    if (M.partner) ENGINE.learn(M.partner, el("rule").value, g.theirs, !won);
+  }
+  M.gaveUp = !!M.partner && !M.partner[0].some((x) => x);
+  renderMachine();
+}
+function renderMachine() {
+  const worst = ENGINE.risk(M.boxes, "worst"), rule = el("rule").value, spoil = el("ovFatal").checked;
+  el("kGames").textContent = fmt(M.games);
+  el("kGamesNote").textContent = M.games ? fmt(M.games - M.lost) + " won" : "all boxes are full";
+  el("kLost").textContent = fmt(M.lost);
+  el("kLostNote").textContent = rule === "last" && !M.mixed ? "of at most " + ENGINE.FATAL.length + ", ever" : "no upper limit with this rule";
+  el("kWorst").textContent = worst === 0 ? "0%" : pct(worst);
+  el("kWorst").className = "big" + (worst === 0 ? " ok" : "");
+  el("kRandom").textContent = worst === 0 ? "0%" : pct(ENGINE.risk(M.boxes, "random"));
+  const busy = new Set(G.kind === "machine" ? G.path.map(([i]) => i) : []);
+  el("boxes").innerHTML = ENGINE.BOXES.map((n, k) => {
+    const beads = M.boxes[n.id], none = !beads.some((x) => x);
+    const says = "Box " + (k + 1) + ", move " + n.ply + ". " + n.moves.map((m, j) => moveOn(ENGINE.G3, n.b, m) + ": " + beads[j] + (beads[j] === 1 ? " bead" : " beads") + (spoil && ENGINE.fatal(n.id, j) ? " (fatal)" : "")).join("; ");
+    return '<li class="' + (busy.has(n.id) ? "now " : "") + (M.cut[n.id] ? "cut " : "") + (none ? "none" : "") + '" aria-label="' + says + '" title="' + says + '"><b>' + (k + 1) + " &middot; move " + n.ply + "</b>" + boxSvg(n, beads, spoil) + "</li>";
+  }).join("");
+  el("boxNote").innerHTML = (M.gaveUp ? "<b>The second machine has given up:</b> its first box is empty, so it resigns every game and there is nothing left to learn from it. " :
+    worst === 0 ? "<b>Nobody can beat this machine any more.</b> " :
+    ENGINE.BOXES.some((n) => n.ply === 2 && !M.boxes[n.id].some((x) => x)) ? "<b>One of the two first boxes is empty,</b> so the machine resigns as soon as White opens that way. " : "") +
+    "An arrow and the bead for it have the same colour. The beads are listed pawn by pawn, top row first. Dashed means gone. A pink box lost a bead in the last game or practice.";
+  drawCurve();
+}
+function drawCurve() {
+  const c = M.curve, n = Math.max(50, c.length - 1), lo = Math.min(-5, ...c.slice(0, 400)), hi = Math.max(10, c[c.length - 1], ...c.slice(0, 400)), W = widthOf("curve", 720), H = 96;
+  const X = (i) => 34 + (i / n) * (W - 44), Y = (v) => 8 + ((hi - v) / (hi - lo)) * (H - 26), every = Math.ceil(c.length / 700);
+  const pts = c.map((v, i) => [i, v]).filter(([i]) => i % every === 0 || i === c.length - 1);
+  const mark = (v) => '<text x="28" y="' + (Y(v) + 4).toFixed(1) + '" font-size="11" fill="#64748b" text-anchor="end">' + v + "</text>";
+  el("curve").innerHTML = '<p class="lbl">WINS MINUS DEFEATS OF THIS MACHINE</p><svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Wins minus defeats after ' + M.games + " games: " + c[c.length - 1] + '">' +
+    '<line x1="34" x2="' + (W - 10) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="#cbd5e1"/>' + mark(hi) + mark(0) + (Y(lo) - Y(0) > 10 ? mark(lo) : "") +
+    '<text x="' + (W - 10) + '" y="' + (H - 2) + '" font-size="11" fill="#64748b" text-anchor="end">' + fmt(n) + " games</text>" +
+    '<polyline points="' + pts.map(([i, v]) => X(i).toFixed(1) + "," + Y(v).toFixed(1)).join(" ") + '" fill="none" stroke="#9a3412" stroke-width="2" stroke-linejoin="round"/></svg>';
+}
+
+// ------------------------------------------------------------ your own game
+const G = { kind: "machine", g: ENGINE.G3, b: null, turn: 1, over: null, last: null, chosen: -1, path: [], id: 0, flip: false, hist: [], note: "", timer: 0, rnd: ENGINE.dice(860), solver: null };
+const YOU = () => (G.kind === "second" ? 2 : 1);
+function newGame() {
+  clearTimeout(G.timer);
+  G.kind = el("foe").value;
+  el("size").disabled = G.kind === "machine";
+  if (G.kind === "machine") el("size").value = "3x3";
+  const [R, C] = el("size").value.split("x").map(Number);
+  Object.assign(G, { g: ENGINE.rules(R, C), turn: 1, over: null, last: null, chosen: -1, path: [], id: 0, flip: false, hist: [], note: "" });
+  G.b = G.g.start();
+  G.solver = ENGINE.solver(R, C);
+  M.cut = {};
+  next();
+}
+// does this move win with perfect play afterwards? The boards on offer are
+// small, so the solver always finishes
+const winsAfter = (m, side) => G.g.arrived(m, side) || !G.solver.canWin(G.g.play(G.b, m), 3 - side, 1e6);
+function next() {
+  if (!G.over && !G.g.moves(G.b, G.turn).length) finish(3 - G.turn, G.b.includes(G.turn) ? "stuck" : "bare");
+  render();
+  if (!G.over && G.turn !== YOU()) G.timer = setTimeout(reply, 500);
+}
+function finish(winner, why) {
+  G.over = { winner, why };
+  if (G.kind !== "machine") return;
+  const won = winner === 2, [i, j] = G.path.length ? G.path[G.path.length - 1] : [-1, -1], had = i < 0 ? 0 : M.boxes[i][j];
+  M.cut = {};
+  record(G.path, won);
+  const rule = el("rule").value;
+  if (won) G.note += rule === "last" || rule === "every" ? " All its beads go back." : " Every box it used gets one more bead.";
+  else if (i >= 0 && M.boxes[i][j] < had) G.note += rule === "every" ? " Every bead it drew is thrown away." : " The " + COLOUR[j] + " bead of box " + numberOf.get(i) + " is thrown away.";
+}
+function act(m) {
+  const side = G.turn;
+  G.hist.push({ b: G.b, turn: G.turn, last: G.last });
+  if (G.kind === "machine") { const f = ENGINE.follow(G.id, G.flip, m); G.flip = f.flip; G.id = f.next; }
+  G.b = G.g.play(G.b, m);
+  G.chosen = -1;
+  G.last = null;
+  G.turn = 3 - side;
+  if (G.g.arrived(m, side)) finish(side, "far");
+}
+function yourMove(m) { G.note = ""; act(m); next(); }
+function reply() {
+  if (G.kind === "machine") {
+    const n = ENGINE.TREE[G.id], j = ENGINE.drawBead(M.boxes[G.id], M.rnd);
+    if (j < 0) { G.note = ""; finish(1, "resigned"); G.over.box = numberOf.get(n.id); next(); return; }
+    G.path.push([n.id, j]);
+    const turn = (s) => (G.flip ? ENGINE.G3.across(s) : s), m = { from: turn(n.moves[j].from), to: turn(n.moves[j].to) };
+    G.note = "It opened box " + numberOf.get(n.id) + (G.flip ? " (as a mirror image)" : "") + " and drew the " + COLOUR[j] + " bead: " + moveOn(G.g, G.b, m) + ".";
+    act(m);
+    G.last = { from: m.from, to: m.to, colour: BEAD[j] };
+  } else {
+    // never gives a won position away; in a lost one it avoids what loses at once
+    const side = G.turn, all = G.g.moves(G.b, side), now = all.filter((m) => G.g.arrived(m, side)), good = all.filter((m) => winsAfter(m, side));
+    const calm = all.filter((m) => { const x = G.g.play(G.b, m); return !G.g.moves(x, 3 - side).some((o) => G.g.arrived(o, 3 - side)); });
+    const from = [now, good, calm, all].find((l) => l.length), m = from[Math.floor(G.rnd() * from.length)];
+    G.note = "It played " + moveOn(G.g, G.b, m) + ".";
+    act(m);
+    G.last = { from: m.from, to: m.to, colour: "#9a3412" };
+  }
+  next();
+}
+function render() {
+  const side = G.turn, yours = !G.over && side === YOU(), list = yours ? G.g.moves(G.b, side) : [], exact = el("ovExact").checked;
+  const val = (m) => (exact ? winsAfter(m, side) : undefined), live = new Set(list.map((m) => m.from)), targets = [];
+  if (G.chosen >= 0) for (const m of list) if (m.from === G.chosen) { live.add(m.to); targets.push({ to: m.to, value: val(m) }); }
+  const active = document.activeElement, had = active && active.dataset ? active.dataset.s : undefined;
+  el("boardWrap").innerHTML = boardSvg(G.g, G.b, { chosen: G.chosen, last: G.last, targets, live });
+  if (had !== undefined) { const again = document.querySelector('#boardWrap [data-s="' + had + '"][tabindex]'); if (again) again.focus(); }
+  el("moves").innerHTML = list.map((m, i) => {
+    const v = val(m);
+    return '<button type="button" data-m="' + i + '" aria-label="' + moveOn(G.g, G.b, m) + (v === undefined ? "" : v ? ", wins" : ", loses") + '">' + shortMove(G.g, G.b, m) +
+      (v === undefined ? "" : v ? ' <span class="ok">wins</span>' : ' <span class="warn">loses</span>') + "</button>";
+  }).join("");
+  const it = G.kind === "machine" ? "The machine" : "The perfect player", you = (s) => s === YOU();
+  let say = G.note ? G.note + " " : "";
+  if (G.over) {
+    const w = G.over.winner, l = 3 - w, why = G.over.why;
+    say = "<b>" + (you(w) ? "You win." : it + " wins.") + "</b> " + (why === "resigned" ? "Box " + G.over.box + " is empty, so the machine resigns. " :
+      why === "far" ? (you(w) ? "You reach" : it + " reaches") + " the far row. " : (you(l) ? "You have" : it + " has") + (why === "bare" ? " no pawns left. " : " no move left. ")) + say;
+  } else say += yours ? (G.chosen >= 0 ? "Now choose a marked square." : "Your move: tap a pawn, or use the buttons below.") : it + " is thinking&hellip;";
+  el("status").innerHTML = say;
+  el("btnUndo").disabled = G.kind === "machine" || !G.hist.length;
+  renderMachine();
+}
+function tap(s) {
+  if (G.over || G.turn !== YOU()) return;
+  const list = G.g.moves(G.b, G.turn), m = list.find((x) => x.from === G.chosen && x.to === s);
+  if (m) { yourMove(m); return; }
+  G.chosen = list.some((x) => x.from === s) && s !== G.chosen ? s : -1;
+  render();
+}
+el("boardWrap").addEventListener("click", (e) => { const h = e.target.closest("[data-s]"); if (h) tap(parseInt(h.dataset.s, 10)); });
+el("boardWrap").addEventListener("keydown", (e) => {
+  const h = e.target.closest("[data-s]");
+  if (h && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); tap(parseInt(h.dataset.s, 10)); }
+});
+el("moves").addEventListener("click", (e) => {
+  const h = e.target.closest("[data-m]");
+  if (h && !G.over && G.turn === YOU()) yourMove(G.g.moves(G.b, G.turn)[parseInt(h.dataset.m, 10)]);
+});
+el("btnNew").addEventListener("click", newGame);
+el("btnUndo").addEventListener("click", () => {
+  clearTimeout(G.timer);
+  let h = G.hist.pop();
+  while (h && h.turn !== YOU() && G.hist.length) h = G.hist.pop();
+  if (h) Object.assign(G, { b: h.b, turn: h.turn, last: h.last, over: null, chosen: -1, note: "" });
+  next();
+});
+el("foe").addEventListener("change", newGame);
+el("size").addEventListener("change", newGame);
+el("ovExact").addEventListener("change", render);
+el("ovFatal").addEventListener("change", renderMachine);
+el("rule").addEventListener("change", renderMachine);
+el("btnWipe").addEventListener("click", () => { wipe(); newGame(); });
+document.querySelectorAll("[data-drill]").forEach((b) => b.addEventListener("click", () => {
+  // practice would change the boxes in the middle of your own game, so that ends first
+  if (G.kind === "machine") newGame();
+  drill(parseInt(b.dataset.drill, 10));
+}));
+wipe();
+newGame();
+
+// --------------------------------------------------- the counts, in workers
+// a job is [kind, arguments...]; runJob only touches ENGINE
+function runJob(job) {
+  const E = ENGINE, [kind, a, b, c, d, e] = job;
+  if (kind === "school") return E.school(a, b, c, d, e, b === "last" && c < 1000);
+  if (kind === "course") return E.course(a);
+  if (kind === "size") return E.whoWins(a, b, 2e6);
+  if (kind === "wide") return E.threeRows(a, 2e6);
+  const out = [];
+  for (let i = a; i < b; i++) out.push(E.duel("last", "reward", 870000 + i));
+  return out;
+}
+const RUNS = 2000, RULE_RUNS = 1000, JOBS = [["ex random", ["course", "random"]]];
+for (const t of ["random", "perfect", "coach", "stubborn", "machine", "fresh"]) {
+  for (let i = 0; i < RUNS; i += 500) JOBS.push(["t " + t, ["school", t, "last", t === "stubborn" ? ENGINE.CURVE : 999, i, i + 500]]);
+}
+for (const r of ["last", "reward", "every", "praise"]) {
+  for (let i = 0; i < RULE_RUNS; i += 250) JOBS.push(["r " + r, ["school", "perfect", r, 1000, i, i + 250]]);
+}
+for (const t of ["perfect", "stubborn", "coach"]) JOBS.push(["ex " + t, ["course", t]]);
+JOBS.push(["duel", ["duel", 0, 2000]]);
+for (let R = 7; R >= 3; R--) for (let C = 6; C >= 1; C--) JOBS.push(["s " + R + "x" + C, ["size", R, C]]);
+for (let n = 16; n >= 1; n--) JOBS.push(["w " + n, ["wide", n]]);
+
+const workerUrl = () => URL.createObjectURL(new Blob([el("engineSrc").textContent + "\n" + runJob +
+  "\nonmessage = (e) => postMessage(runJob(e.data));"], { type: "text/javascript" }));
+function measure() {
+  const out = {};
+  let left = JOBS.length;
+  const keep = ([name], r) => {
+    (out[name] = out[name] || []).push(r);
+    left--;
+    el("progress").textContent = left ? "Counting in the background: " + (JOBS.length - left) + " of " + JOBS.length + " batches done." : "";
+  };
+  const here = (todo) => new Promise((done) => {
+    const step = () => {
+      if (!todo.length) { done(out); return; }
+      const j = todo.shift();
+      keep(j, runJob(j[1]));
+      setTimeout(step, 0);
+    };
+    setTimeout(step, 0);
+  });
+  if (typeof Worker === "undefined") return here(JOBS.slice());
+  return new Promise((done) => {
+    const todo = JOBS.slice(), pool = [], open = new Map();
+    let over = false;
+    const fail = () => {                      // a worker died: do what is left on this thread
+      if (over) return;
+      over = true;
+      pool.forEach((w) => w.terminate());
+      here([...open.values()].concat(todo)).then(done);
+    };
+    try {
+      const url = workerUrl(), n = Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 2) - 1));
+      const send = (w) => { const j = todo.shift(); if (j) { open.set(w, j); w.postMessage(j[1]); } };
+      for (let i = 0; i < n; i++) {
+        const w = new Worker(url);
+        pool.push(w);
+        w.onmessage = (e) => {
+          if (over) return;
+          keep(open.get(w), e.data);
+          open.delete(w);
+          if (!left) { over = true; pool.forEach((x) => x.terminate()); URL.revokeObjectURL(url); done(out); } else send(w);
+        };
+        w.onerror = (e) => { e.preventDefault(); fail(); };
+        send(w);
+      }
+    } catch { fail(); }
+  });
+}
+const startedAt = performance.now();
+measure().then((raw) => { const m = digest(raw); fill(m, performance.now() - startedAt); check(m); });
+
+// ------------------------------------------------------- what was measured
+const TEACHERS = [["random", "a random player", "#257de0", ""], ["perfect", "a perfect player", "#f47230", ""], ["coach", "a coach who sees the beads", "#00b894", ""],
+  ["stubborn", "a stubborn perfect player", "#475569", ""], ["machine", "a second machine", "#d6457f", "6 4"]];
+// the game by which this share of ALL machines was unbeatable; null if it never got that far
+function doneBy(runs, share) {
+  const t = runs.map((r) => r.done || Infinity).sort((a, b) => a - b)[Math.ceil(share * runs.length) - 1];
+  return t === Infinity ? null : t;
+}
+function digest(raw) {
+  const m = { ex: {}, t: {}, r: {}, s: {}, w: {}, duel: raw.duel[0] };
+  for (const k in raw) {
+    const [a, b] = k.split(" ");
+    if (a === "ex" || a === "s" || a === "w") m[a][b] = raw[k][0];
+    if (a === "t" || a === "r") {
+      m[a][b] = { runs: [].concat(...raw[k].map((x) => x.runs)) };
+      if (raw[k][0].curve) m[a][b].curve = raw[k][0].curve.map((_, i) => sum(raw[k].map((x) => x.curve[i])) / m[a][b].runs.length);
+    }
+  }
+  // every complete game on the real board, mirrored ones included
+  m.lengths = {};
+  m.won = [0, 0, 0];
+  const g = ENGINE.G3, end = (w, d) => { m.won[w]++; m.lengths[d] = m.lengths[d] || [0, 0, 0]; m.lengths[d][w]++; };
+  const go = (b, side, d) => {
+    const list = g.moves(b, side);
+    if (!list.length) end(3 - side, d);
+    for (const x of list) if (g.arrived(x, side)) end(side, d + 1); else go(g.play(b, x), 3 - side, d + 1);
+  };
+  go(g.start(), 1, 0);
+  // the fatal beads that can come up against a player who always wins at once
+  const met = new Set(), walk = (i) => {
+    const n = ENGINE.TREE[i];
+    n.next.forEach((k, j) => {
+      if (n.side === 1 && !ENGINE.CHOICE.perfect[i].includes(j)) return;
+      if (n.side === 2 && ENGINE.fatal(i, j)) met.add(i + "," + j);
+      if (k !== ENGINE.WON) walk(k);
+    });
+  };
+  walk(0);
+  m.met = met.size;
+  // one career in full, for the table of Step 4
+  const rnd = ENGINE.dice(860000), boxes = ENGINE.newMachine(2);
+  m.diary = [];
+  for (let t = 1; !ENGINE.unbeatable(boxes); t++) {
+    const x = ENGINE.playGame("perfect", boxes, rnd);
+    ENGINE.learn(boxes, "last", x.mine, x.winner === 2);
+    if (x.winner === 1) { const [i, j] = x.mine[x.mine.length - 1]; m.diary.push({ t, i, j, resigned: x.resigned, risk: ENGINE.risk(boxes, "worst") }); }
+  }
+  return m;
+}
+// every number written in the prose carries a data-n name; this is the live
+// value of each, and the self-check compares the two
+function facts(m) {
+  const white = ENGINE.TREE.filter((n) => n.side === 1 && ENGINE.WINS[n.id]), flat = (n) => [n.b, ENGINE.G3.mirror(n.b)].map((b) => b.join("")).sort()[0];
+  const by36 = (k) => pct(m.t[k].runs.filter((r) => r.done && r.done <= 36).length / RUNS, 0), av = (runs, k) => mean(runs.map((r) => r[k])).toFixed(1);
+  const self = m.t.machine.runs, lost = new Set(m.t.perfect.runs.map((r) => r.defeats)), duel = (f) => pct(m.duel.filter(f).length / m.duel.length, 0);
+  return {
+    cap: String(ENGINE.FATAL.length), runs: fmt(self.length),
+    longest: String(Math.max(...Object.keys(m.lengths))), allGames: String(m.won[1] + m.won[2]), whiteGames: String(m.won[1]), blackGames: String(m.won[2]),
+    positions: String(ENGINE.TREE.length), boxes: String(ENGINE.BOXES.length), beads: String(sum(ENGINE.BOXES.map((n) => n.moves.length))),
+    boxesMin: String(new Set(ENGINE.BOXES.map(flat)).size), seed0: fmt(860000), oneLost: String(m.diary.length), oneDone: String(m.diary[m.diary.length - 1].t),
+    least: String(m.ex.random.least), most: String(m.ex.random.most), exRandom: m.ex.random.games.toFixed(1), exPerfect: m.ex.perfect.games.toFixed(1), exCoach: m.ex.coach.games.toFixed(1),
+    coachLeast: String(m.ex.coach.least), coachMost: String(m.ex.coach.most),
+    sets: fmt(m.ex.random.states), whiteWon: String(white.length), whiteWonNow: String(white.filter((n) => ENGINE.atOnce(n).length).length),
+    exStubborn: m.ex.stubborn.games.toFixed(1), stubLost: m.ex.stubborn.defeats.toFixed(0), stubLeft: pct(m.ex.stubborn.left, 0),
+    by36Perfect: by36("perfect"), by36Random: by36("random"), by36Coach: by36("coach"), lostPerfect: [...lost].join(" or "), offPath: String(ENGINE.FATAL.length - m.met),
+    selfGames: av(self, "gaveUp"), selfMin: String(Math.min(...self.map((r) => r.gaveUp))), selfMax: String(Math.max(...self.map((r) => r.gaveUp))),
+    selfLeft: pct(mean(self.map((r) => r.risk)), 0), selfDone: pct(self.filter((r) => r.done).length / self.length),
+    freshGames: av(m.t.fresh.runs, "done"), freshPartners: av(m.t.fresh.runs, "partners"),
+    w25Last: av(m.r.last.runs, "wins25"), w25Reward: av(m.r.reward.runs, "wins25"), medLast: String(doneBy(m.r.last.runs, 0.5)), medReward: String(doneBy(m.r.reward.runs, 0.5)),
+    openReward: pct(m.r.reward.runs.filter((r) => !r.done).length / RULE_RUNS, 0), ruined: fmt(m.r.every.runs.filter((r) => r.ruined).length),
+    medRuined: String(m.r.every.runs.map((r) => r.ruined).sort((a, b) => a - b)[RULE_RUNS / 2 - 1]), duelReward: duel((w) => w < 25), duelLast: duel((w) => w > 25),
+    widest: String(Math.max(...Object.keys(m.w)))
+  };
+}
+
+const chartSize = () => { const W = widthOf("chart", 1060), wide = W > 720; return { W, H: wide ? 300 : 240, L: 46, Rr: wide ? 186 : 14, wide }; };
+function drawChart(m) {
+  const { W, H, L, Rr, wide } = chartSize(), T = 12, B = 36, n = ENGINE.CURVE - 1, X = (i) => L + (i / n) * (W - L - Rr), Y = (v) => T + (1 - v) * (H - T - B);
+  const at = parseInt(el("pickGame").value, 10);
+  let x = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Chance to lose the next game to somebody who sees the beads, by number of games practised, for five teachers">';
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) x += '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="' + (v ? "#e8edf3" : "#94a3b8") + '"/><text x="' + (L - 8) + '" y="' + (Y(v) + 4) + '" font-size="12" fill="#64748b" text-anchor="end">' + 100 * v + "%</text>";
+  for (const g of wide ? [0, 25, 50, 75, 100, 125, 149] : [0, 50, 100, 149]) x += '<text x="' + X(g).toFixed(1) + '" y="' + (H - 19) + '" font-size="12" fill="#64748b" text-anchor="middle">' + g + "</text>";
+  x += '<text x="' + X(n / 2).toFixed(1) + '" y="' + (H - 3) + '" font-size="12" fill="#64748b" text-anchor="middle">games practised</text>';
+  x += '<line x1="' + X(at) + '" x2="' + X(at) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#64748b" stroke-dasharray="3 3"/>';
+  for (const [k, , colour, dash] of TEACHERS) {
+    const c = m.t[k].curve;
+    x += '<polyline points="' + c.map((v, i) => X(i).toFixed(1) + "," + Y(v).toFixed(1)).join(" ") + '" fill="none" stroke="' + colour + '" stroke-width="2.4" stroke-linejoin="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : "") + "/>" +
+      '<circle cx="' + X(at) + '" cy="' + Y(c[at]) + '" r="4.5" fill="' + colour + '" stroke="#fff" stroke-width="1.5"/>';
+  }
+  const tag = (k, i, dx, dy, text, anchor) => '<text x="' + (X(i) + dx).toFixed(1) + '" y="' + (Y(m.t[k].curve[i]) + dy).toFixed(1) + '" font-size="13" font-weight="700" fill="#334155" text-anchor="' + (anchor || "start") + '">' + text + "</text>";
+  if (wide) x += tag("stubborn", n, 8, 4, "stubborn perfect player") + tag("machine", n, 8, 4, "second machine") + tag("random", 62, 8, -6, "random player") + tag("perfect", 48, -4, 21, "perfect player", "end") + tag("coach", 12, -6, 14, "coach", "end");
+  el("chart").innerHTML = x + "</svg>";
+  el("atGame").textContent = at;
+  el("legend").innerHTML = TEACHERS.map(([k, name, colour, dash]) => '<span><i style="border-color:' + colour + (dash ? ";border-top-style:dashed" : "") + '"></i>' + name + ": <b>" + pct(m.t[k].curve[at]) + "</b></span>").join("");
+}
+
+function fill(m, ms) {
+  drawn = m;
+  redraw();
+  el("pickGame").addEventListener("input", () => drawChart(m));
+  el("chart").addEventListener("pointermove", (e) => {
+    const r = el("chart").getBoundingClientRect(), c = chartSize(), x = ((e.clientX - r.left) / r.width * c.W - c.L) / (c.W - c.L - c.Rr);
+    el("pickGame").value = Math.round(Math.max(0, Math.min(1, x)) * (ENGINE.CURVE - 1));
+    drawChart(m);
+  });
+  el("progress").textContent = "All counts on this page took " + (ms / 1000).toFixed(1) + " s in the background on this device. The tables are in the next tab.";
+  const E = ENGINE, g = E.G3, first = E.TREE[0];
+
+  table("tLength", ["a game that lasts", "ways to play it", "White wins", "Black wins"], Object.entries(m.lengths).map(([d, w]) => ({ cells: [d + " moves", w[1] + w[2], w[1], w[2]] })));
+
+  const replies = [];
+  first.next.forEach((k, o) => E.TREE[k].moves.forEach((mv, j) => replies.push({
+    cls: E.fatal(k, j) ? "" : "here", cells: [j ? "" : shortMove(g, first.b, first.moves[o]) + (o === 0 ? " (or c1–c2, its mirror image)" : ""), shortMove(g, E.TREE[k].b, mv),
+      E.fatal(k, j) ? '<span class="warn">White wins</span>' : '<span class="ok">Black wins</span>'] })));
+  table("tReplies", ["White opens", "Black answers", "with perfect play from there"], replies);
+
+  const byPly = (p) => E.BOXES.filter((n) => n.ply === p), beadsIn = (l) => sum(l.map((n) => n.moves.length)), fatalIn = (l) => E.FATAL.filter(([i]) => l.some((n) => n.id === i)).length;
+  const names = { 2: "its first move (move 2 of the game)", 4: "its second move (move 4)", 6: "its third move (move 6)" };
+  table("tBoxes", ["boxes for", "boxes", "beads"], [2, 4, 6].map((p) => ({ cells: [names[p], byPly(p).length, beadsIn(byPly(p))] })).concat([{ cls: "here", cells: ["all", E.BOXES.length, beadsIn(E.BOXES)] }]));
+  table("tFatal", ["boxes for", "beads", "fatal", "good"], [2, 4, 6].map((p) => ({ cells: [names[p], beadsIn(byPly(p)), fatalIn(byPly(p)), beadsIn(byPly(p)) - fatalIn(byPly(p))] }))
+    .concat([{ cls: "here", cells: ["all", beadsIn(E.BOXES), E.FATAL.length, beadsIn(E.BOXES) - E.FATAL.length] }]));
+
+  table("tCareer", ["defeat", "in game", "bead thrown away", "why that one", "loses next, at worst"], m.diary.map((x, k) => {
+    const n = E.TREE[x.i];
+    return { cls: x.risk === 0 ? "here" : "", cells: [k + 1, x.t, "box " + numberOf.get(x.i) + ", " + shortMove(g, n.b, n.moves[x.j]), x.resigned ? "the next box was empty" : "White won right after it", pct(x.risk)] };
+  }));
+
+  const med = (k, s) => doneBy(m.t[k].runs, s) || "never", span = (x) => (x.least === x.most ? String(x.least) : x.least + " to " + x.most), self = m.t.machine.runs.map((r) => r.defeats);
+  const row = (k, name, games) => [name, games || m.ex[k].games.toFixed(1), med(k, 0.5), med(k, 0.95), m.ex[k].defeats.toFixed(1), span(m.ex[k])];
+  table("tTeachers", ["practises against", "games until unbeatable", "half done by game", "95% done by game", "defeats on average", "fewest to most"], [
+    { cells: row("random", "a random player") },
+    { cls: "here", cells: row("perfect", "a perfect player") },
+    { cells: row("coach", "a coach who sees the beads (Step 7)") },
+    { cells: row("stubborn", "a stubborn perfect player (Step 7)", "never") },
+    { cells: ["a second machine (Step 9), simulated only", "almost never", med("machine", 0.5), med("machine", 0.95), mean(self).toFixed(1), Math.min(...self) + " to " + Math.max(...self)] }
+  ]);
+
+  table("t36", ["practises against", "unbeatable by game 18", "by game 36", "by game 50", "by game 100"], ["random", "perfect", "coach"].map((k) => ({
+    cls: k === "perfect" ? "here" : "", cells: [TEACHERS.find((t) => t[0] === k)[1]].concat([18, 36, 50, 100].map((t) => pct(m.t[k].runs.filter((r) => r.done && r.done <= t).length / RUNS))) })));
+
+  const label = { last: "a defeat takes the last bead drawn (Gardner)", reward: "the same, and a win adds a bead to every box used", every: "a defeat takes every bead drawn", praise: "a win adds beads, a defeat takes none" };
+  table("tRules", ["rule", "wins in the first 25 games", "half unbeatable by game", "unbeatable after 1,000 games", "loses next after that, at worst"], ["last", "reward", "every", "praise"].map((k) => {
+    const r = m.r[k].runs;
+    return { cls: k === "last" ? "here" : "", cells: [label[k], mean(r.map((x) => x.wins25)).toFixed(1), doneBy(r, 0.5) || "never", pct(r.filter((x) => x.done).length / r.length), pct(mean(r.map((x) => x.risk)))] };
+  }));
+  const se = (k) => { const a = m.r[k].runs.map((x) => x.wins25), u = mean(a); return Math.sqrt(mean(a.map((x) => (x - u) ** 2)) / a.length); };
+  el("rulesNote").textContent = "1,000 machines per rule, each against the perfect player. The standard error of the wins in the first two rows is " + se("last").toFixed(2) + " and " + se("reward").toFixed(2) + " games, so the gap between them is real, if small.";
+
+  const cell = (r) => (r.nodes === 0 && r.openings === "" ? "&middot;" : r.first === null ? "?" : r.first ? "<b>first</b>" : "second"), cols = [1, 2, 3, 4, 5, 6], rows = [3, 4, 5, 6, 7];
+  table("tSizes", ["who wins"].concat(cols.map((c) => c + (c === 1 ? " column" : " columns"))), rows.map((R) => ({ cells: [R + " rows"].concat(cols.map((C) => cell(m.s[R + "x" + C]))) })));
+  const big = Object.entries(m.s).sort((x, y) => y[1].nodes - x[1].nodes).slice(0, 2).map(([k, r]) => fmt(r.nodes) + " positions (" + k.replace("x", " rows, ") + " columns)");
+  el("sizesNote").textContent = "First means that the player who moves first wins with perfect play. " + Object.values(m.s).filter((r) => r.first !== null).length + " of these 30 boards are solved exactly. A dot is a board of more than 32 squares, which I did not try. " +
+    "The two largest searches took " + big.join(" and ") + "; the budget was " + fmt(2e6) + " per board.";
+  const wide = Object.keys(m.w).map(Number).sort((x, y) => x - y), brown = (n) => [1, 4, 5, 7, 8].includes(n % 10), word = (x) => (x === null ? "?" : x ? "<b>1st</b>" : "2nd");
+  table("tWide", ["three rows, width"].concat(wide), [{ cells: ["solved here"].concat(wide.map((n) => word(m.w[n].first))) }, { cells: ["Brown's rule"].concat(wide.map((n) => word(brown(n)))) }]);
+}
+
+// ------------------------------------------------------------ code on show
+{
+  const src = el("engineSrc").textContent;
+  // a piece of the engine as it stands, from one marker up to another
+  const cut = (a, b) => {
+    const i = src.indexOf(a), j = src.indexOf(b, i + 1);
+    if (i < 0 || j < 0) console.error("code on show: marker not found: " + a + " / " + b);
+    return src.slice(i, j).replace(/\s+$/, "").split("\n").map((x, k) => (k ? x.replace(/^ {2}/, "") : x)).join("\n");
+  };
+  el("codeRules").textContent = cut("function rules(R, C)", "// seeded random numbers");
+  el("codeTree").textContent = cut("const WON = -1", "// WINS[i]: can the player") + "\n\n" + cut("function follow(", "// ---------------------------------------------------------- the machine");
+  el("codeSolve").textContent = cut("const WINS = []", "// follow a game played");
+  el("codeMachine").textContent = cut("const newMachine", "// The chance that the machine loses");
+  el("codeRisk").textContent = cut("function risk(", "// ---------------------------------------------------------- its teachers");
+  el("codeCareer").textContent = cut("function coachChoice", "// One game. Black is a machine") + "\n\n" + cut("function career(", "// many careers");
+  el("codeCourse").textContent = cut("const FATAL = []", "// ------------------------------------------------------- other board");
+  el("codeBits").textContent = cut("function solver(R, C)", "// who wins an R x C board");
+  el("codeWorker").textContent = "const workerUrl = " + workerUrl + ";\n\n" + measure;
+}
+
+// ------------------------------------------------------------ the self-check
+async function check(m) {
+  const E = ENGINE, g = E.G3, out = [];
+  let n = 0, bad = 0;
+  // every check ends its turn on the main thread, so the page stays responsive
+  const t = async (label, cond, detail = "") => {
+    n++;
+    if (!cond) { bad++; console.error("ASSERT FAIL: " + label + " " + detail); }
+    out.push('<div><span class="' + (cond ? "ok" : "warn") + '">' + (cond ? "PASS" : "FAIL") + "</span><span>" + label +
+      '</span><span class="m">' + detail + "</span></div>");
+    await new Promise((go) => setTimeout(go, 0));
+  };
+  const near = (a, b, e) => Math.abs(a - b) <= e, key = (b) => b.join("");
+  const sd = (a) => { const u = mean(a); return Math.sqrt(mean(a.map((x) => (x - u) ** 2))); };
+
+  // rules
+  await t("three pawns a side, black on top, white moves first", key(g.start()) === "222000111" && E.TREE[0].side === 1);
+  await t("a pawn never captures around the edge of the board", (() => {
+    const list = g.moves([0, 0, 2, 1, 0, 0, 0, 0, 0], 1);
+    return list.length === 1 && list[0].to === 0;
+  })(), "white on a2, black on c3: the only move is a2 to a3");
+  await t("two pawns facing each other are both stuck, and no pawns means no move", g.moves([0, 2, 0, 0, 1, 0, 0, 0, 0], 1).length === 0 &&
+    g.moves([0, 2, 0, 0, 1, 0, 0, 0, 0], 2).length === 0 && g.moves([0, 0, 0, 0, 1, 0, 0, 0, 0], 2).length === 0);
+  await t("134 different games, 64 for White and 70 for Black, none longer than 7 moves", m.won[1] === 64 && m.won[2] === 70 && Math.max(...Object.keys(m.lengths)) === 7);
+  await t("every move leads one step further, so no position can come back", E.TREE.every((x) => x.next.every((k) => k === E.WON || E.TREE[k].ply === x.ply + 1)));
+
+  // the tree and its labels
+  await t("the labels agree with a plain search of every line", (() => {
+    const wins = (b, s) => g.moves(b, s).some((x) => g.arrived(x, s) || !wins(g.play(b, x), 3 - s));
+    return E.TREE.every((x) => wins(x.b, x.side) === E.WINS[x.id]);
+  })(), E.TREE.length + " positions, nothing remembered, nothing merged");
+  await t("Black wins after every opening", !E.WINS[0] && E.TREE[0].next.every((k) => E.WINS[k]));
+  await t("each opening has one good answer, and it takes the pawn that came forward", E.TREE[0].next.every((k) => {
+    const good = E.TREE[k].moves.filter((_, j) => !E.fatal(k, j));
+    return good.length === 1 && E.TREE[k].b[good[0].to] === 1;
+  }));
+  await t("24 boxes: 2, 11 and 11, with 55 beads", [2, 4, 6].map((p) => E.BOXES.filter((x) => x.ply === p).length).join() === "2,11,11" && sum(E.BOXES.map((x) => x.moves.length)) === 55);
+  await t("the boxes show the same positions as Gardner's Figure 44", (() => {
+    const fig = ("222100011 222010101 202210001 022120001 202110010 220101001 022021100 022211100 202201010 220112001 022010001 022010100 202100001 " +
+      "002221000 200111000 020211000 020112000 200221000 002122000 002210000 020120000 020021000 200210000 002012000").split(" ");
+    return new Set(fig).size === 24 && fig.every((x) => E.BOXES.some((y) => key(y.b) === x));
+  })(), "typed in from the printed drawing: 2 is black, 1 is white, 0 is empty, row by row");
+  await t("a game on the real board can always be found in the tree, mirrored or not", (() => {
+    const walk = (b, s, i, f) => g.moves(b, s).every((x) => {
+      const y = E.follow(i, f, x);
+      if (!y || (y.next === E.WON) !== g.arrived(x, s)) return false;
+      if (y.next === E.WON) return true;
+      const c = g.play(b, x);
+      return key(y.flip ? g.mirror(c) : c) === key(E.TREE[y.next].b) && walk(c, 3 - s, y.next, y.flip);
+    });
+    return walk(g.start(), 1, 0, false);
+  })(), "all 134 games followed");
+  await t("whenever White can force a win, White can win on the spot", E.TREE.every((x) => x.side === 2 || !E.WINS[x.id] || E.atOnce(x).length > 0));
+
+  // the machine
+  await t("an empty box resigns, a single bead is always drawn", E.drawBead([0, 0, 0], () => 0.5) === -1 && [0, 0.4, 0.999].every((u) => E.drawBead([0, 1, 0], () => u) === 1));
+  await t("two beads are drawn twice as often as one", [0, 1, 2].map((k) => E.drawBead([1, 2], () => (k + 0.5) / 3)).join() === "0,1,1");
+  await t("the four rules change the right beads", (() => {
+    const i = E.BOXES[0].id, k = E.BOXES[3].id, run = (rule, won) => { const b = E.newMachine(2); E.learn(b, rule, [[i, 0], [k, 1]], won); return b[i][0] + "" + b[k][1]; };
+    return ["last", "reward", "every", "praise"].map((r) => run(r, false) + run(r, true)).join() === "1011,1022,0011,1122";
+  })());
+  await t("with Gardner's rule no good bead is ever thrown away", (() => {
+    for (const k of ["random", "perfect", "coach", "stubborn"]) for (let s = 0; s < 40; s++) {
+      const b = E.newMachine(2), rnd = E.dice(5000 + s);
+      for (let x = 0; x < 120; x++) { const y = E.playGame(k, b, rnd); E.learn(b, "last", y.mine, y.winner === 2); }
+      if (E.BOXES.some((x) => x.moves.some((_, j) => !E.fatal(x.id, j) && b[x.id][j] !== 1))) return false;
+    }
+    return true;
+  })(), "160 machines, 120 games each");
+  await t("a full machine loses 87.5% at worst, and 0% when only good beads are left", (() => {
+    const b = E.newMachine(2), c = E.newMachine(2);
+    E.FATAL.forEach(([i, j]) => { c[i][j] = 0; });
+    return near(E.risk(b, "worst"), 0.875, 1e-12) && E.risk(c, "worst") === 0 && E.risk(c, "random") === 0;
+  })());
+  await t("the calculated chance matches games actually played", (() => {
+    const b = E.newMachine(2), rnd = E.dice(77), p = E.risk(b, "random");
+    let lost = 0;
+    for (let x = 0; x < 20000; x++) if (E.playGame("random", b, rnd).winner === 1) lost++;
+    return near(lost / 20000, p, 4 * Math.sqrt(p * (1 - p) / 20000));
+  })(), "20,000 games of a full machine against the random player");
+  await t("the same seed gives the same career", (() => {
+    const a = (s) => JSON.stringify(E.career("random", "last", s, 300));
+    return a(42) === a(42) && a(42) !== a(43);
+  })());
+
+  // careers
+  const three = ["random", "perfect", "coach"], games = (k) => m.t[k].runs.map((r) => r.done);
+  await t("the exact averages agree with the simulated ones", three.every((k) => games(k).every((x) => x > 0) && near(mean(games(k)), m.ex[k].games, 4 * sd(games(k)) / Math.sqrt(RUNS))),
+    three.map((k) => k + ": simulated " + mean(games(k)).toFixed(1) + ", exact " + m.ex[k].games.toFixed(1)).join("; ") + ". Allowed: four standard errors");
+  await t("nobody ever lost more than 19 games with Gardner's rule", Object.values(m.t).every((x) => x.runs.every((r) => r.defeats <= 19)) && m.ex.random.most === 19 && E.FATAL.length === 19);
+  await t("against the perfect player it is 9 defeats every time", m.t.perfect.runs.every((r) => r.defeats === 9) && m.ex.perfect.least === 9 && m.ex.perfect.most === 9 && m.met === 9);
+  await t("the stubborn player never makes a machine unbeatable", m.t.stubborn.runs.every((r) => !r.done) && m.ex.stubborn.left > 0);
+  await t("the second machine always gives up in the end", m.t.machine.runs.every((r) => r.gaveUp > 0 && r.defeats < r.gaveUp));
+  await t("all curves start at 87.5% and never rise", TEACHERS.every(([k]) => near(m.t[k].curve[0], 0.875, 1e-9) && m.t[k].curve.every((v, i, c) => !i || v <= c[i - 1] + 1e-9)));
+  await t("no machine survives the rule that takes every bead", m.r.every.runs.every((r) => r.ruined > 0 && !r.done && r.risk === 1));
+
+  // other boards
+  await t("3 by 3 comes out the same with arrays and with bits", m.s["3x3"].first === E.WINS[0] && (() => {
+    const s = E.solver(3, 3);
+    return E.TREE.every((x) => s.canWin(x.b, x.side, 1e6) === E.WINS[x.id]);
+  })());
+  await t("three rows: both solvers agree, and so does Brown's rule", [1, 2, 3, 4, 5, 6].every((c) => m.s["3x" + c].first === m.w[c].first) && Object.keys(m.w).every((c) => m.w[c].first === [1, 4, 5, 7, 8].includes(c % 10)));
+  await t("4 by 4: both corner openings win, both centre openings lose", m.s["4x4"].openings === "W--W");
+  await t("a search over its budget says so", E.whoWins(5, 5, 500).first === null && E.threeRows(14, 100).first === null && E.solver(5, 5).canWin(E.rules(5, 5).start(), 1, 100) === null);
+
+  // the prose
+  const F = facts(m), wrong = [], used = new Set();
+  let read = 0;
+  document.querySelectorAll("[data-n]").forEach((e) => {
+    read++;
+    const said = e.textContent.replace(/\s+/g, " ").trim();
+    used.add(e.dataset.n);
+    if (F[e.dataset.n] !== said) wrong.push(e.dataset.n + " says " + said + ", measured " + F[e.dataset.n]);
+  });
+  const idle = Object.keys(F).filter((k) => !used.has(k));
+  await t("every number written into the text equals the one just measured", wrong.length === 0 && idle.length === 0,
+    wrong.join("; ") + (idle.length ? " unused: " + idle.join() : "") || read + " numbers compared");
+
+  el("selftest").innerHTML = '<p style="margin:0 0 8px"><b class="' + (bad ? "warn" : "ok") + '">' +
+    (bad ? (n - bad) + " of " + n + " checks passing, " + bad + " FAILED" : n + " checks, all passing") + "</b></p>\n" + out.join("\n");
+}
+</script>
+</body>
+</html>

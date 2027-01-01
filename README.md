@@ -87,6 +87,7 @@ Every lesson is a single, self-contained HTML file with three tabs — 👁 **LO
 - [GameFromZero · Day 83 — Nine Men's Morris](https://dev48.in/game/day83-nine-mens-morris.html) — `day83-nine-mens-morris.html`
 - [GameFromZero · Day 84 — Fox and Hounds](https://dev48.in/game/day84-fox-and-hounds.html) — `day84-fox-and-hounds.html`
 - [GameFromZero · Day 85 — Quarto](https://dev48.in/game/day85-quarto.html) — `day85-quarto.html`
+- [GameFromZero · Day 86 — Hexapawn](https://dev48.in/game/day86-hexapawn.html) — `day86-hexapawn.html`
 
 ---
 Part of **Zero to Hero** — build something real from scratch, every day: https://dev48v.infy.uk
